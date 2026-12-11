@@ -1,0 +1,82 @@
+{
+  "day_index": 13,
+  "vlog_title": "早上在想一些小事",
+  "total_duration_sec": 24,
+  "selected_outfit_ids": [
+    "cloth_hoodie_grey"
+  ],
+  "shots": [
+    {
+      "shot_index": 1,
+      "shot_type": "selfie_talking",
+      "duration_sec": 8,
+      "camera_rig": "desk_lean_front_cam",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "face_sheet",
+        "cloth_hoodie_grey",
+        "scene_desk_01"
+      ],
+      "visual_generation_prompt": "POV shot, morning light filtering into the cramped Shanghai apartment desk. Lin Xiaoxia in a loose grey hoodie leans slightly toward the phone camera, holding her mug. The desk is cluttered but cozy. Soft focus on background.",
+      "dialogue_with_tags": "怎么说呢，生活里很多事情啊，真的不用非要讲到筋骨上。有时候，我觉得大家都是在耗着。",
+      "tts_emotion": "thoughtful_low",
+      "ambient_sfx": "distant_city_rain_soft"
+    },
+    {
+      "shot_index": 2,
+      "shot_type": "pov_broll",
+      "duration_sec": 7,
+      "camera_rig": "pov_handheld_downward",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "prop_mug",
+        "parcel_box_brown"
+      ],
+      "visual_generation_prompt": "Close-up POV shot of a brown cardboard package box sitting on the wooden desk surface, next to the ceramic mug. Sunlight hits the dust motes in the air.",
+      "dialogue_with_tags": "[breath] 但如果能给个小甜头，大家好像就能就这么算了。就好比这个快递，终于到了。",
+      "tts_emotion": "amused",
+      "ambient_sfx": "paper_rustling_sound"
+    },
+    {
+      "shot_index": 3,
+      "shot_type": "selfie_talking",
+      "duration_sec": 9,
+      "camera_rig": "handheld_front_cam",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "face_sheet",
+        "cloth_hoodie_grey",
+        "scene_desk_01"
+      ],
+      "visual_generation_prompt": "Lin Xiaoxia looks into the camera, picking up a letter/packing slip from the desk. Her expression is gentle and accepting. Shot quality mimics quick smartphone recording.",
+      "dialogue_with_tags": "[chuckle] 很多事都是这样吧。不争输赢，只是换个角度看就好了。",
+      "tts_emotion": "resolved_warm",
+      "ambient_sfx": "room_tone_quiet_keyboard"
+    }
+  ],
+  "continuity_diff": {
+    "new_day_summary": "终于收到了淘的那个台灯快递，感觉像是一个小小的和解仪式。",
+    "mood_tag": "平和的体悟",
+    "worn_item_ids": [
+      "cloth_hoodie_grey"
+    ],
+    "scene_ids": [
+      "scene_desk_01"
+    ],
+    "pet_status_updates": [
+      {
+        "pet_id": "pet_meiqiou",
+        "recent_status": "依旧在睡懒觉，但今天没闹脾气了。"
+      }
+    ],
+    "open_loops_updates": [
+      {
+        "loop_id": "loop_lamp_delivery",
+        "title": "二手复古台灯快递",
+        "status": "resolved_in_hand",
+        "note": "包裹已在场，为本天的台灯开箱提供了物理基础，对应了'小甜头/和解'的主题。"
+      }
+    ],
+    "new_open_loops": []
+  }
+}

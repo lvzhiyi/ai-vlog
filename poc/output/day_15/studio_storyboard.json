@@ -1,0 +1,51 @@
+{
+  "title": "day15_在自己的节奏里放空",
+  "defaults": {
+    "voice": "Vivian"
+  },
+  "characters": {
+    "char_linxiaoxia_001": {
+      "name": "林小夏",
+      "look": "26岁东亚年轻女性，齐肩深棕色微乱锁骨发，淡素颜有自然皮肤纹理与轻微黑眼圈，戴细框银丝眼镜或偶尔不戴; wearing 橄榄绿色粗毛线宽松针织开衫，木质纽扣，内搭白色纯棉T恤"
+    }
+  },
+  "shots": [
+    {
+      "id": 1,
+      "image": "Smartphone front-camera 9:16 vertical selfie shot of {char_linxiaoxia_001}. POV video, shot on phone front camera. Lin Xiaoxia sitting at the wooden desk in the old apartment, wearing a loose olive knit cardigan. Soft afternoon light mixed with warm lamp glow. Slightly winded but composed expression, looking into the camera lens.",
+      "characters": [
+        "char_linxiaoxia_001"
+      ],
+      "line": "回来的时候腿真的好酸啊。想想外面那些热闹，感觉自己好像一直在扮演什么角色。但算了，待在家里反而才是能量恢复最快的。",
+      "voice": "Vivian",
+      "emotion": "疲惫但松弛地小声倾诉",
+      "duration": 9.0,
+      "motion": "{char_linxiaoxia_001} speaks naturally into the front phone camera, subtle handheld selfie shake, natural blinking and breathing, slight head tilt",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    },
+    {
+      "id": 2,
+      "image": "Low angle POV shot of the desk corner. The plump tabby cat (煤球) is peacefully asleep in a patch of sunlight on the wooden desk. Focus on texture and stillness.",
+      "characters": [],
+      "line": "（画外音）真的，不用一直想迎合任何人，就待在自己的频率上就好。",
+      "voice": "Vivian",
+      "emotion": "自然松弛",
+      "duration": 7.0,
+      "motion": "First-person POV handheld smartphone camera movement, gentle natural micro-shake, subtle realistic ambient motion in frame",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    },
+    {
+      "id": 3,
+      "image": "Smartphone front-camera 9:16 vertical selfie shot of {char_linxiaoxia_001}. Close-up shot, slightly leaning into the camera. Lin Xiaoxia maintains eye contact, a small, genuine smile forms as she exhales. Warm lamp light dominates the scene.",
+      "characters": [
+        "char_linxiaoxia_001"
+      ],
+      "line": "（）安静下来的时候，才会发现真正想干的事。嗯，就这样吧。",
+      "voice": "Vivian",
+      "emotion": "自然松弛",
+      "duration": 7.0,
+      "motion": "{char_linxiaoxia_001} speaks naturally into the front phone camera, subtle handheld selfie shake, natural blinking and breathing, slight head tilt",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    }
+  ]
+}

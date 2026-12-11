@@ -1,0 +1,42 @@
+[
+  {
+    "day_index": 12,
+    "weather": "小雨转阴",
+    "temperature_c": 11,
+    "physical_mood": "刚改完一版客户稿子，有点疲惫但准备奖励自己点个热汤",
+    "user_input": "今天好想喝点甜的解压，但又忍住了，感觉成年人的一点快乐全靠自己找补。",
+    "user_selected_item_ids": []
+  },
+  {
+    "day_index": 13,
+    "weather": "阴天转多云",
+    "temperature_c": 14,
+    "physical_mood": "早上睡了个懒觉，状态比昨天好一点",
+    "user_input": "其实很多关系不用硬讲道理，给点小甜头大家就都台阶下了。",
+    "user_selected_item_ids": ["cloth_hoodie_grey"]
+  },
+  {
+    "day_index": 14,
+    "weather": "晴",
+    "temperature_c": 16,
+    "physical_mood": "太阳出来心情明显变好，下午在房间整理桌面",
+    "user_input": "突然觉得把生活过慢半拍也没什么不好，不用事事跟别人比进度条。",
+    "user_selected_item_ids": []
+  },
+  {
+    "day_index": 15,
+    "weather": "多云微风",
+    "temperature_c": 15,
+    "physical_mood": "周末出门溜达了一圈回来，腿有点酸",
+    "user_input": "一个人呆着的时候反而是能量恢复最快的时候，不用假装合群。",
+    "user_selected_item_ids": ["cloth_knit_olive"]
+  },
+  {
+    "day_index": 16,
+    "weather": "夜晚小雨",
+    "temperature_c": 10,
+    "physical_mood": "周日晚上的轻微收心焦虑，准备早点洗漱看部老电影",
+    "user_input": "明天又要周一了，但好像也没有那么怕，反正过好当下这几天就行。",
+    "user_selected_item_ids": []
+  }
+]

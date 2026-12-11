@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none">
+  <defs>
+    <radialGradient id="s3" cx="50%" cy="78%" r="38%">
+      <stop offset="0%" stop-color="#1E74D2" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#F5F7FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="iceTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D4ECFF"/>
+    </linearGradient>
+    <linearGradient id="iceLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8F4FF"/>
+      <stop offset="100%" stop-color="#9BD4FF"/>
+    </linearGradient>
+    <linearGradient id="iceRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#CBE8FF"/>
+      <stop offset="100%" stop-color="#6BBDFC"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="300" fill="#F5F7FA"/>
+  <ellipse cx="150" cy="234" rx="74" ry="18" fill="url(#s3)"/>
+  <!-- Frosted Isometric Ice Cube -->
+  <g stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round">
+    <path d="M150 68 L220 108 L150 148 L80 108 Z" fill="url(#iceTop)"/>
+    <path d="M80 108 L150 148 L150 226 L80 186 Z" fill="url(#iceLeft)"/>
+    <path d="M220 108 L150 148 L150 226 L220 186 Z" fill="url(#iceRight)"/>
+  </g>
+  <!-- Internal Refraction Facets -->
+  <path d="M150 86 L196 112 L150 138 L104 112 Z" fill="#FFFFFF" fill-opacity="0.45"/>
+  <path d="M98 130 L138 153 L138 202 L98 179 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+</svg>

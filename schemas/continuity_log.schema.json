@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aivlog.app/schemas/continuity_log.schema.json",
+  "title": "CharacterContinuityLog",
+  "description": "AI Vlog 角色连续性记忆状态表（Continuity Log），维护人设、视觉资产、衣橱、宠物、环境与跨日事件线。",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "character_id",
+    "current_day_index",
+    "core_profile",
+    "environment_state",
+    "pets",
+    "wardrobe_and_inventory",
+    "episodic_memory",
+    "expression_preferences"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "character_id": {
+      "type": "string",
+      "description": "角色唯一标识"
+    },
+    "current_day_index": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "角色已生活/记录的连续天数索引（第 N 天）"
+    },
+    "last_updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "core_profile": {
+      "type": "object",
+      "description": "不可变或低频变动的核心人设与视觉/声学锚点",
+      "required": [
+        "name",
+        "age_display",
+        "gender",
+        "city",
+        "timezone",
+        "occupation",
+        "personality_traits",
+        "speech_habits",
+        "worldview_tags",
+        "visual_anchors",
+        "voice_anchor"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "age_display": { "type": "string", "description": "如 25岁" },
+        "gender": { "type": "string", "enum": ["female", "male", "non_binary"] },
+        "city": { "type": "string", "description": "常驻城市，用于同步天气与生活细节" },
+        "timezone": { "type": "string", "example": "Asia/Shanghai" },
+        "occupation": { "type": "string", "description": "如 自由插画师 / 互联网产品经理" },
+        "personality_traits": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 2
+        },
+        "speech_habits": {
+          "type": "object",
+          "required": ["pace", "catchphrases", "tone_style"],
+          "properties": {
+            "pace": { "type": "string", "enum": ["slow_relaxed", "natural", "fast_chatty"] },
+            "catchphrases": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "高频口癖，如：讲真、怎么说呢、绝了"
+            },
+            "tone_style": { "type": "string", "description": "整体说话质感，如：松弛碎碎念、毒舌但温柔" }
+          }
+        },
+        "worldview_tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "用户注入的核心价值观/生活态度标签"
+        },
+        "visual_anchors": {
+          "type": "object",
+          "required": ["face_sheet_uris", "appearance_prompt_tag", "home_scenes"],
+          "properties": {
+            "face_sheet_uris": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "多角度面部一致性基准图 URI"
+            },
+            "appearance_prompt_tag": {
+              "type": "string",
+              "description": "固定外貌描述（发型、肤质、标志性特征）"
+            },
+            "home_scenes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["scene_id", "name", "visual_prompt_tag", "ref_image_uri", "ambient_sfx_default"],
+                "properties": {
+                  "scene_id": { "type": "string" },
+                  "name": { "type": "string" },
+                  "visual_prompt_tag": { "type": "string" },
+                  "ref_image_uri": { "type": "string" },
+                  "ambient_sfx_default": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "voice_anchor": {
+          "type": "object",
+          "required": ["provider", "voice_id"],
+          "properties": {
+            "provider": { "type": "string", "enum": ["self_hosted_tts", "fish_audio", "elevenlabs", "seed_tts"] },
+            "voice_id": { "type": "string" },
+            "ref_audio_uri": { "type": "string" }
+          }
+        }
+      }
+    },
+    "environment_state": {
+      "type": "object",
+      "description": "当日外部环境与物理状态",
+      "required": ["current_date", "weather", "temperature_c", "season", "physical_mood"],
+      "properties": {
+        "current_date": { "type": "string", "format": "date" },
+        "weather": { "type": "string" },
+        "temperature_c": { "type": "integer" },
+        "season": { "type": "string", "enum": ["spring", "summer", "autumn", "winter"] },
+        "physical_mood": {
+          "type": "string",
+          "description": "今日生理或情绪基线，如：昨晚熬夜有点困、刚喝完冰美式精神不错"
+        }
+      }
+    },
+    "pets": {
+      "type": "array",
+      "description": "角色饲养的宠物列表",
+      "items": {
+        "type": "object",
+        "required": ["pet_id", "name", "species", "visual_prompt_tag", "recent_status"],
+        "properties": {
+          "pet_id": { "type": "string" },
+          "name": { "type": "string" },
+          "species": { "type": "string" },
+          "breed": { "type": "string" },
+          "visual_prompt_tag": { "type": "string" },
+          "ref_image_uri": { "type": "string" },
+          "recent_status": { "type": "string", "description": "近期状态，如：昨天刚洗完澡、今天一直趴在键盘上" }
+        }
+      }
+    },
+    "wardrobe_and_inventory": {
+      "type": "array",
+      "description": "衣橱单品与高频生活物件（杯子、相机、摆件等）",
+      "items": {
+        "type": "object",
+        "required": ["item_id", "category", "name", "visual_prompt_tag", "wear_count", "acquired_day"],
+        "properties": {
+          "item_id": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": ["top", "outerwear", "bottom", "full_outfit", "accessory", "mug_or_prop", "room_decor"]
+          },
+          "name": { "type": "string" },
+          "season_fit": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["spring", "summer", "autumn", "winter", "all"] }
+          },
+          "visual_prompt_tag": { "type": "string" },
+          "ref_image_uri": { "type": "string" },
+          "wear_count": { "type": "integer", "minimum": 0 },
+          "last_worn_day": { "type": ["integer", "null"] },
+          "acquired_day": { "type": "integer", "minimum": 1 },
+          "origin_note": { "type": "string", "description": "来源故事，如：第8天用户赠送 / 开局自带" }
+        }
+      }
+    },
+    "episodic_memory": {
+      "type": "object",
+      "description": "分层情节记忆：7天滑动窗口 + 未完结悬念 + 长期里程碑",
+      "required": ["recent_days", "open_loops", "milestones"],
+      "properties": {
+        "recent_days": {
+          "type": "array",
+          "maxItems": 7,
+          "description": "近7天每日事件摘要，按时间升序排列",
+          "items": {
+            "type": "object",
+            "required": ["day_index", "date", "summary", "worn_item_ids", "scene_ids", "mood_tag"],
+            "properties": {
+              "day_index": { "type": "integer" },
+              "date": { "type": "string", "format": "date" },
+              "summary": { "type": "string" },
+              "worn_item_ids": { "type": "array", "items": { "type": "string" } },
+              "scene_ids": { "type": "array", "items": { "type": "string" } },
+              "mood_tag": { "type": "string" }
+            }
+          }
+        },
+        "open_loops": {
+          "type": "array",
+          "description": "未完结的连续剧式生活线索（悬念/待办）",
+          "items": {
+            "type": "object",
+            "required": ["loop_id", "title", "status", "created_day", "context"],
+            "properties": {
+              "loop_id": { "type": "string" },
+              "title": { "type": "string" },
+              "status": { "type": "string", "enum": ["active", "resolved", "expired"] },
+              "created_day": { "type": "integer" },
+              "due_day_hint": { "type": ["integer", "null"] },
+              "context": { "type": "string" }
+            }
+          }
+        },
+        "milestones": {
+          "type": "array",
+          "description": "长期记忆里程碑",
+          "items": {
+            "type": "object",
+            "required": ["day_index", "event"],
+            "properties": {
+              "day_index": { "type": "integer" },
+              "event": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "expression_preferences": {
+      "type": "object",
+      "description": "从用户过往点赞/改词行为中学习到的表达偏好",
+      "required": ["liked_topics", "avoid_topics", "realism_level"],
+      "properties": {
+        "liked_topics": { "type": "array", "items": { "type": "string" } },
+        "avoid_topics": { "type": "array", "items": { "type": "string" } },
+        "realism_level": {
+          "type": "string",
+          "enum": ["raw_casual", "aesthetic_daily"],
+          "description": "raw_casual=极度随性像朋友圈随手拍；aesthetic_daily=微调光线但不失生活感"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" fill="none">
+  <defs>
+    <radialGradient id="podAmbient" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#8FD2FF" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#2B8FFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0D0F13" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="podGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="18%" stop-color="#8FD2FF" stop-opacity="0.08"/>
+      <stop offset="50%" stop-color="#161D28" stop-opacity="0.34"/>
+      <stop offset="82%" stop-color="#8FD2FF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+    </linearGradient>
+    <linearGradient id="podCore" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#A8DCFF" stop-opacity="0.28"/>
+      <stop offset="50%" stop-color="#6EC0FF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#2B8FFF" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="tiRing" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3C424D"/>
+      <stop offset="24%" stop-color="#B9C2CE"/>
+      <stop offset="48%" stop-color="#F1F5F9"/>
+      <stop offset="72%" stop-color="#6E7785"/>
+      <stop offset="100%" stop-color="#2D323B"/>
+    </linearGradient>
+    <linearGradient id="capMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2D323B"/>
+      <stop offset="30%" stop-color="#9BA4B2"/>
+      <stop offset="55%" stop-color="#E2E8F0"/>
+      <stop offset="85%" stop-color="#4A515E"/>
+      <stop offset="100%" stop-color="#252932"/>
+    </linearGradient>
+    <radialGradient id="baseGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9CE0FF" stop-opacity="0.85"/>
+      <stop offset="65%" stop-color="#6EC0FF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6EC0FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Outer Studio Halo -->
+  <ellipse cx="210" cy="255" rx="180" ry="220" fill="url(#podAmbient)"/>
+  <!-- Bottom Shadow -->
+  <ellipse cx="210" cy="442" rx="132" ry="26" fill="#000000" fill-opacity="0.55"/>
+  <!-- Titanium Ring Base -->
+  <path d="M98 388 L98 424 C98 440 148 453 210 453 C272 453 322 440 322 424 L322 388 Z" fill="url(#tiRing)"/>
+  <ellipse cx="210" cy="388" rx="112" ry="24" fill="#464E5B"/>
+  <ellipse cx="210" cy="388" rx="98" ry="19" fill="url(#baseGlow)"/>
+  <!-- Capsule Frosted Glass Shell -->
+  <rect x="114" y="84" width="192" height="306" rx="96" fill="url(#podGlass)" stroke="url(#capMetal)" stroke-opacity="0.65" stroke-width="1.5"/>
+  <!-- Inner Ambient Core Light -->
+  <rect x="128" y="98" width="164" height="278" rx="82" fill="url(#podCore)"/>
+  <!-- Specular Vertical Glass Reflections -->
+  <path d="M134 156 L134 328" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="4" stroke-linecap="round"/>
+  <path d="M144 134 L144 240" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M286 164 L286 320" stroke="#8FD2FF" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Top Titanium Crown Cap -->
+  <path d="M150 96 C150 72 270 72 270 96 L262 110 C244 102 176 102 158 110 Z" fill="url(#capMetal)"/>
+  <ellipse cx="210" cy="86" rx="46" ry="8" fill="#E2E8F0" fill-opacity="0.35"/>
+  <!-- Subtle Sky-Blue Ring Light inside base -->
+  <ellipse cx="210" cy="388" rx="90" ry="15" stroke="#9BE0FF" stroke-opacity="0.9" stroke-width="1.6"/>
+</svg>

@@ -1,0 +1,83 @@
+{
+  "day_index": 12,
+  "vlog_title": "忍住奶茶的诱惑，迎接新伙伴",
+  "total_duration_sec": 21,
+  "selected_outfit_ids": [
+    "cloth_hoodie_grey"
+  ],
+  "shots": [
+    {
+      "shot_index": 1,
+      "shot_type": "selfie_talking",
+      "duration_sec": 9,
+      "camera_rig": "handheld_front_cam",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "face_sheet",
+        "cloth_hoodie_grey",
+        "scene_desk_01"
+      ],
+      "visual_generation_prompt": "Close-up selfie video, low angle shot with slight phone lens distortion. Lin Xiaoxia at her wooden desk in the quiet Shanghai apartment, surrounded by scattered art supplies. Window light is dim grey, contrast with warm desk lamp glow. She looks tired but composed.",
+      "dialogue_with_tags": "今天又是把客户稿子推翻的节奏……[breath] 讲真，真的有点想给自己放纵一下。那个甜的东西啊。[pause_short]算了先这样吧。",
+      "tts_emotion": "tired_wry",
+      "ambient_sfx": "distant_rain_tap",
+      "subtitle_text": "又推翻了稿子… 想放纵一下。"
+    },
+    {
+      "shot_index": 2,
+      "shot_type": "pov_broll",
+      "duration_sec": 7,
+      "camera_rig": "pov_handheld_downward",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "prop_ceramic_mug"
+      ],
+      "visual_generation_prompt": "POV shot looking down at the messy desk surface. A package box sits beside a steaming ceramic mug (hand-thrown blue spot mug). Her hand reaches out to pick up the mug. The background is slightly blurred.",
+      "dialogue_with_tags": "（画外音）不过，成年人的快乐啊，好像真的都是自己找补的。[chuckle]",
+      "tts_emotion": "amused_resigned",
+      "ambient_sfx": "gentle_clink_ceramic",
+      "subtitle_text": "都是自己找的快乐。"
+    },
+    {
+      "shot_index": 3,
+      "shot_type": "selfie_talking",
+      "duration_sec": 5,
+      "camera_rig": "handheld_front_cam",
+      "scene_anchor_id": "scene_desk_01",
+      "ref_asset_ids": [
+        "face_sheet"
+      ],
+      "visual_generation_prompt": "Quick return to selfie shot. She holds up the mug, looking at the camera with a small, peaceful smile. The desk lamp provides warm rim lighting.",
+      "dialogue_with_tags": "至少今天没破戒，这就够了。",
+      "tts_emotion": "warm_contented",
+      "ambient_sfx": "room_tone_quiet_sigh",
+      "subtitle_text": "至少今天没破戒。"
+    }
+  ],
+  "continuity_diff": {
+    "new_day_summary": "在客户稿子的大范围内调整后，林小夏成功抵御了奶茶的诱惑，迎接新的生活物件。",
+    "mood_tag": "韧性与自洽",
+    "worn_item_ids": [
+      "cloth_hoodie_grey"
+    ],
+    "scene_ids": [
+      "scene_desk_01"
+    ],
+    "pet_status_updates": [],
+    "open_loops_updates": [
+      {
+        "loop_id": "loop_lamp_delivery",
+        "title": "二手复古台灯快递已到",
+        "status": "resolved_arrival",
+        "note": "包裹已在场，等待开箱安置。"
+      },
+      {
+        "loop_id": "loop_no_milktea_challenge",
+        "title": "戒糖挑战仍在进行中",
+        "status": "active_maintained",
+        "note": "成功维持第5天不喝奶茶的记录。"
+      }
+    ],
+    "new_open_loops": []
+  }
+}

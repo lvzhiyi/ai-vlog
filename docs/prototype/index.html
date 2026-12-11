@@ -1,0 +1,4117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Vlog 角色养成日记 · Plasma 轻蓝极简版</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="./character/atelier.css" />
+  <style>
+    :root {
+      --canvas: #F5F7FA;
+      --white: #FFFFFF;
+      --tinted: #EFF3F8;
+      --box: #F4F7FB;
+      --divider: #EDF1F6;
+      --ink: #111318;
+      --ink-on-blue: #0D1520;
+      --muted: #6B7280;
+      --light-muted: #9CA3AF;
+      --plasma-blue-light: #8FD2FF;
+      --plasma-blue: #6EC0FF;
+      --plasma-blue-soft: #E8F4FF;
+      --plasma-blue-deep: #1E74D2;
+      --mint: #127A62;
+      --mint-soft: #E6F7F2;
+      --amber: #B86A1B;
+      --amber-soft: #FEF3E6;
+      --spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", sans-serif;
+      background: #EAEFF5;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .num-font {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "DM Sans", "PingFang SC", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Phone Bezel */
+    .phone-bezel {
+      width: 390px;
+      height: 844px;
+      border-radius: 46px;
+      background: var(--canvas);
+      box-shadow: 0 30px 70px rgba(15, 28, 46, 0.18), 0 0 0 8px #17191E, 0 0 0 10px #2F333C;
+      position: relative;
+      overflow: hidden;
+      overflow: clip;
+      flex-shrink: 0;
+    }
+    .phone-viewport {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      overflow: clip;
+      background: var(--canvas);
+      transition: transform 0.32s var(--spring), border-radius 0.32s var(--ease-out);
+    }
+    .phone-viewport.sheet-open {
+      transform: scale(0.955);
+      border-radius: 36px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Tactile Press Scale */
+    .tactile {
+      transition: transform 110ms ease-out, background-color 220ms ease, opacity 180ms ease, border-color 180ms ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tactile:active { transform: scale(0.97) !important; }
+
+    /* Soft Card */
+    .soft-card {
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: 0 4px 20px rgba(15, 28, 46, 0.045);
+    }
+
+    /* Plasma Luminous Sky-Blue & Obsidian CTAs */
+    .plasma-cta-blue {
+      background: linear-gradient(180deg, #92D4FF 0%, #6DC0FF 100%);
+      color: var(--ink-on-blue);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 8px 22px rgba(109, 192, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    .plasma-cta-dark {
+      background: var(--ink);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(17, 19, 24, 0.14);
+    }
+
+    /* Plasma Fixed Top Progressive Frosted-Glass Veil */
+    .studio-top-glass {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 108px;
+      pointer-events: none;
+      z-index: 16;
+      background: linear-gradient(
+        to bottom,
+        rgba(245, 247, 250, 0.88) 26%,
+        rgba(245, 247, 250, 0.52) 64%,
+        rgba(245, 247, 250, 0) 100%
+      );
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+    }
+
+    /* Plasma Top-Left Profile Orb & Top-Right Orbital Rotating Character Switcher */
+    .profile-orb {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 26%, #64C2FF 0%, #2B8FFF 68%, #58B4FF 100%);
+      box-shadow: 0 4px 14px rgba(43, 143, 255, 0.30), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+    }
+    .char-reel-pill {
+      height: 40px;
+      padding: 0 11px 0 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 3px 14px rgba(15, 28, 46, 0.06);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .char-reel-window {
+      width: 30px;
+      height: 40px;
+      overflow: visible;
+      position: relative;
+    }
+    .char-reel-avatar {
+      position: absolute;
+      left: 2px;
+      top: 9px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(15, 28, 46, 0.12);
+      will-change: transform, filter, opacity;
+    }
+
+    /* Plasma Progressive Frosted-Glass Bottom Bar */
+    .bottom-fade-mask {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 84px;
+      pointer-events: none;
+      z-index: 15;
+      background: linear-gradient(
+        to top,
+        rgba(245, 247, 250, 0.92) 18%,
+        rgba(245, 247, 250, 0.62) 58%,
+        rgba(245, 247, 250, 0) 100%
+      );
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      mask-image: linear-gradient(to top, #000 56%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, #000 56%, transparent 100%);
+    }
+    .plasma-tab-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 12px;
+      right: 12px;
+      height: 52px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: center;
+      z-index: 20;
+    }
+    .plasma-tab-indicator {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: calc(100% / 4);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 4px 18px rgba(15, 28, 46, 0.055), inset 0 1px 0 rgba(255, 255, 255, 1);
+      transition: transform 0.34s var(--spring);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .plasma-tab-btn {
+      position: relative;
+      z-index: 10;
+      height: 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #8E929A;
+    }
+    .plasma-tab-btn .js-tab-label {
+      font-size: 10.5px;
+      font-weight: 450;
+      line-height: 1.1;
+    }
+    .plasma-tab-btn.is-active {
+      color: var(--ink);
+    }
+    .plasma-tab-btn.is-active .js-tab-label {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .home-indicator {
+      position: absolute;
+      bottom: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(17, 19, 24, 0.14);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Independent Skeleton Shimmer (Cool Mist) */
+    .skeleton-line {
+      background: linear-gradient(110deg, #E6ECF3 25%, #F2F6FA 45%, #E6ECF3 65%);
+      background-size: 220% 100%;
+      animation: shimmer 1.15s ease-in-out infinite;
+      border-radius: 999px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 120% 0; }
+      100% { background-position: -120% 0; }
+    }
+
+    /* Blur-in Reveal */
+    @keyframes blurInReveal {
+      0% { opacity: 0; filter: blur(9px); transform: translateY(4px); }
+      100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+    .blur-in {
+      animation: blurInReveal 0.38s var(--ease-out) forwards;
+    }
+    .blur-in-stagger {
+      opacity: 0;
+      animation: blurInReveal 0.42s var(--ease-out) both;
+    }
+
+    /* Handheld Subtle Breathing in 9:16 Player */
+    @keyframes povBreathe {
+      0%, 100% { transform: scale(1.03) translate(0px, 0px); }
+      33% { transform: scale(1.05) translate(-3px, 2px); }
+      66% { transform: scale(1.04) translate(3px, -2px); }
+    }
+    .pov-motion {
+      animation: povBreathe 8s ease-in-out infinite;
+    }
+
+    /* Odometer Digit Reel (54px crisp kerning) */
+    .odo-wrap {
+      display: inline-flex;
+      overflow: hidden;
+      height: 54px;
+      line-height: 54px;
+      vertical-align: baseline;
+    }
+    .odo-col {
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.42s cubic-bezier(0.22, 1.12, 0.36, 1);
+    }
+    .odo-digit {
+      height: 54px;
+      line-height: 54px;
+      display: block;
+    }
+
+    /* Floating Morphing Bottom Sheet */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 21, 32, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+      z-index: 40;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .floating-sheet {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      background: #FFFFFF;
+      border-radius: 30px;
+      box-shadow: 0 20px 52px rgba(15, 28, 46, 0.22);
+      transform: translateY(115%);
+      transition: transform 0.34s var(--spring);
+      z-index: 50;
+      overflow: hidden;
+      max-height: 740px;
+    }
+    .floating-sheet.open {
+      transform: translateY(0);
+    }
+
+    /* Horizontal Scrolling Archive Cards */
+    .archive-rail {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 2px 20px 8px;
+      scroll-padding-left: 20px;
+      scroll-padding-right: 20px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .archive-card {
+      width: 214px;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      border-radius: 22px;
+      background: #FFFFFF;
+      box-shadow: 0 4px 18px rgba(15, 28, 46, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      overflow: hidden;
+      text-align: left;
+    }
+    .archive-card-media {
+      height: 102px;
+      position: relative;
+      overflow: hidden;
+      background: #EFF3F8;
+    }
+    .archive-card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Near-Fullscreen Layered Archive Modal (Plasma Reference) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(13, 21, 32, 0.32);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 44;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .archive-modal {
+      position: absolute;
+      top: 56px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #F7F8FA;
+      border-radius: 36px 36px 0 0;
+      box-shadow: 0 -14px 46px rgba(15, 28, 46, 0.20);
+      transform: translateY(104%);
+      transition: transform 0.38s var(--spring);
+      z-index: 54;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .archive-modal.open {
+      transform: translateY(0);
+    }
+    .collage-stage {
+      position: relative;
+      height: 174px;
+      width: 256px;
+      margin: 2px auto 0;
+    }
+    .collage-photo-left {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      width: 132px;
+      height: 156px;
+      border-radius: 8px;
+      overflow: hidden;
+      transform: rotate(-3.5deg);
+      box-shadow: 0 12px 26px rgba(15, 28, 46, 0.16);
+      background: #E8EEF5;
+    }
+    .collage-photo-right {
+      position: absolute;
+      right: 6px;
+      top: 12px;
+      width: 136px;
+      height: 158px;
+      border-radius: 8px;
+      overflow: hidden;
+      transform: rotate(2.6deg);
+      box-shadow: 0 14px 30px rgba(15, 28, 46, 0.19);
+      z-index: 2;
+      background: #E8EEF5;
+    }
+    .collage-photo-left img,
+    .collage-photo-right img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    @keyframes modalStageIn {
+      0% { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    .modal-stage {
+      opacity: 0;
+      animation: modalStageIn 0.50s var(--ease-out) forwards;
+    }
+    .modal-s1 { animation-delay: 0.08s; }
+    .modal-s2 { animation-delay: 0.22s; }
+    .modal-s3 { animation-delay: 0.36s; }
+    .modal-s4 { animation-delay: 0.50s; }
+    .modal-s5 { animation-delay: 0.62s; }
+
+    .modal-metric-box {
+      background: #ECEFF4;
+      border-radius: 20px;
+      padding: 20px 8px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      position: relative;
+    }
+    .modal-metric-pill {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, #4AA8FF 0%, #2B8FFF 100%);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 13px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(43, 143, 255, 0.32);
+    }
+    .modal-footer-bar {
+      position: relative;
+      padding: 12px 20px 26px;
+      background: linear-gradient(to top, #F7F8FA 74%, rgba(247, 248, 250, 0) 100%);
+      margin-top: -20px;
+      z-index: 10;
+    }
+
+    /* Plasma Swipable Stacked Card Deck (Open Loops) */
+    .loops-deck-stage {
+      border-radius: 28px;
+      background: linear-gradient(180deg, #EAEFF5 0%, #F2F5F9 58%, #F5F7FA 100%);
+      padding: 18px 14px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .loops-deck-viewport {
+      position: relative;
+      height: 218px;
+      width: 100%;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .loop-deck-card {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 228px;
+      height: 204px;
+      margin-left: -126px;
+      border-radius: 24px;
+      transition: transform 0.42s var(--spring), opacity 0.32s ease, box-shadow 0.32s ease;
+      will-change: transform, opacity;
+      cursor: grab;
+    }
+    .loop-deck-card.is-dragging {
+      transition: none !important;
+      cursor: grabbing;
+    }
+    .loop-deck-card.slot-front {
+      background: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 14px 32px rgba(15, 28, 46, 0.09), 0 1px 2px rgba(15, 28, 46, 0.04);
+      z-index: 3;
+    }
+    .loop-deck-card.slot-back-1 {
+      background: linear-gradient(155deg, #D7DFE9 0%, #ECEFF5 48%, #CFD8E3 100%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 24px rgba(15, 28, 46, 0.085);
+      z-index: 2;
+      cursor: pointer;
+    }
+    .loop-deck-card.slot-back-2 {
+      background: linear-gradient(155deg, #E2E7EF 0%, #F1F4F8 55%, #D8E0EA 100%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 18px rgba(15, 28, 46, 0.06);
+      z-index: 1;
+      cursor: pointer;
+    }
+    .deck-edge-label {
+      position: absolute;
+      top: 18px;
+      right: 11px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(17, 19, 24, 0.68);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    /* Segmented Pill Slider */
+    .seg-wrap {
+      position: relative;
+      background: #EFF3F8;
+      border-radius: 999px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: #FFFFFF;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(15, 28, 46, 0.08);
+      transition: transform 0.24s var(--spring);
+    }
+    .seg-thumb.right { transform: translateX(100%); }
+
+    /* Haptic Pulse Ring */
+    @keyframes hapticPulse {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.06); opacity: 0; }
+    }
+    .haptic-flash {
+      animation: hapticPulse 0.35s ease-out;
+    }
+
+    /* Oral Pause Tags */
+    .oral-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: #E8F4FF;
+      color: #1E74D2;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      margin: 0 2px;
+    }
+
+    /* P8 Full-Screen Plasma Profile Screen */
+    .profile-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      background: #F5F7FA;
+      overflow-y: auto;
+      padding: 58px 20px 40px;
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.34s var(--ease-out), opacity 0.24s ease;
+    }
+    .profile-screen.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Plasma 3D Matte Avatar Orbs */
+    .avatar-orb-silver {
+      background: radial-gradient(circle at 32% 24%, #FAFAFC 0%, #D5D9E0 62%, #BFC5CE 100%);
+      color: #111318;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.8), 0 6px 18px rgba(15, 28, 46, 0.08);
+    }
+    .avatar-orb-blue {
+      background: radial-gradient(circle at 32% 24%, #57BCFF 0%, #1F8BFF 65%, #3CA1FF 100%);
+      color: #FFFFFF;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 8px 20px rgba(31, 139, 255, 0.28);
+    }
+    .avatar-orb-coral {
+      background: radial-gradient(circle at 32% 24%, #FFA888 0%, #FF774C 64%, #FF966E 100%);
+      color: #FFFFFF;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 8px 20px rgba(255, 119, 76, 0.25);
+    }
+    .avatar-orb-mint {
+      background: radial-gradient(circle at 32% 24%, #7EE8C9 0%, #26B88D 64%, #4AD3AA 100%);
+      color: #FFFFFF;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 8px 20px rgba(38, 184, 141, 0.24);
+    }
+
+    /* Edit Avatar Full-Bleed Center-Zoomed Carousel */
+    .avatar-carousel-wrap {
+      position: relative;
+      margin-left: -20px;
+      margin-right: -20px;
+      width: calc(100% + 40px);
+      height: 118px;
+      overflow: hidden;
+    }
+    .avatar-carousel {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-left: calc(50% - 35px);
+      padding-right: calc(50% - 35px);
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-x;
+    }
+    .avatar-carousel.is-dragging {
+      scroll-snap-type: none;
+      cursor: grabbing;
+    }
+    .avatar-slot {
+      flex: 0 0 70px;
+      width: 70px;
+      height: 100%;
+      scroll-snap-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .avatar-choice {
+      width: 94px;
+      height: 94px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 700;
+      will-change: transform, opacity, filter;
+      transform-origin: center center;
+    }
+    .avatar-edge-blur {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 68px;
+      pointer-events: none;
+      z-index: 4;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .avatar-edge-blur.is-left {
+      left: 0;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(255, 255, 255, 0) 100%);
+      mask-image: linear-gradient(90deg, #000 35%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 100%);
+    }
+    .avatar-edge-blur.is-right {
+      right: 0;
+      background: linear-gradient(270deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.45) 55%, rgba(255, 255, 255, 0) 100%);
+      mask-image: linear-gradient(270deg, #000 35%, transparent 100%);
+      -webkit-mask-image: linear-gradient(270deg, #000 35%, transparent 100%);
+    }
+
+    /* Global Top-Drop Pill Toast (Drops from behind Dynamic Island) */
+    .plasma-toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      z-index: 65;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 16px 9px 12px;
+      border-radius: 999px;
+      background: rgba(24, 25, 28, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.14);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -84px) scale(0.86);
+      transition: transform 0.42s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.24s ease;
+    }
+    .plasma-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0px) scale(1);
+    }
+
+    /* P3/P4 Shooting Tab: Obsidian Canopy Entrance & Collapse-to-Top Choreography */
+    .create-sky-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 220px;
+      opacity: 0.78;
+      pointer-events: none;
+      z-index: 0;
+      background: linear-gradient(
+        180deg,
+        #0D0F13 0%,
+        #16181E 28%,
+        #4B515C 52%,
+        #A6ACB7 70%,
+        #E2E5EC 84%,
+        rgba(245, 247, 250, 0) 100%
+      );
+      transition: height 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+    #tab-create.create-stage-entered .create-sky-backdrop {
+      height: 555px;
+      opacity: 1;
+    }
+    #tab-create.is-draft-open .create-sky-backdrop {
+      height: 184px;
+      opacity: 1;
+      transition: height 0.64s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    }
+
+    .create-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: 94px;
+    }
+    #tab-create.is-draft-open .create-shell {
+      justify-content: flex-start;
+    }
+
+    .create-hero-stage {
+      position: relative;
+      height: 296px;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: height 0.64s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #tab-create.is-draft-open .create-hero-stage {
+      height: 142px;
+    }
+
+    .create-hero-visual {
+      padding-top: 44px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translate3d(0, -14px, 0) scale(1.06);
+      -webkit-mask-image: radial-gradient(ellipse 52% 48% at 50% 46%, #000 46%, rgba(0, 0, 0, 0.7) 72%, transparent 98%);
+      mask-image: radial-gradient(ellipse 52% 48% at 50% 46%, #000 46%, rgba(0, 0, 0, 0.7) 72%, transparent 98%);
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+      transform-origin: center top;
+    }
+    #tab-create.create-stage-entered .create-hero-visual {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    #tab-create.is-draft-open .create-hero-visual {
+      transform: translate3d(104px, -38px, 0) scale(0.46);
+      opacity: 0.52;
+      transition: transform 0.64s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+
+    .create-hero-badge {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: opacity 0.25s ease, transform 0.3s ease;
+    }
+    #tab-create.is-draft-open .create-hero-badge {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.9);
+      pointer-events: none;
+    }
+
+    .create-compact-bar {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 14px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.34s ease 0.16s, transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+      z-index: 3;
+    }
+    #tab-create.is-draft-open .create-compact-bar {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .create-setup-collapsible {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      transition: grid-template-rows 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease, transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .create-setup-inner {
+      overflow: hidden;
+    }
+    #tab-create.is-draft-open .create-setup-collapsible {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(-20px);
+      pointer-events: none;
+    }
+
+    .create-stagger-1,
+    .create-stagger-2,
+    .create-stagger-3 {
+      opacity: 0;
+      transform: translateY(16px);
+      filter: blur(4px);
+      transition: opacity 0.52s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), filter 0.48s ease;
+    }
+    .create-stagger-1 { transition-delay: 0.08s; }
+    .create-stagger-2 { transition-delay: 0.16s; }
+    .create-stagger-3 { transition-delay: 0.24s; }
+    #tab-create.create-stage-entered .create-stagger-1,
+    #tab-create.create-stage-entered .create-stagger-2,
+    #tab-create.create-stage-entered .create-stagger-3 {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    /* 3D Orbiting Liquid-Glass Wardrobe & Prop Stage (Plasma Reference) */
+    .outfit-orbit-stage {
+      position: relative;
+      width: calc(100% + 40px);
+      margin-left: -20px;
+      margin-right: -20px;
+      height: 94px;
+      perspective: 760px;
+      overflow: visible;
+      user-select: none;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    .outfit-orbit-stage.is-dragging {
+      cursor: grabbing;
+    }
+    .outfit-orbit-pill {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      height: 40px;
+      padding: 0 15px 0 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.95);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 100%);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.50), inset 0 -0.5px 0 rgba(255, 255, 255, 0.14), 0 8px 22px rgba(10, 14, 22, 0.18);
+      will-change: transform, filter, opacity;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .outfit-orbit-pill.is-selected {
+      background: linear-gradient(135deg, rgba(56, 158, 255, 0.94) 0%, rgba(28, 114, 218, 0.94) 100%);
+      border-color: rgba(186, 228, 255, 0.9);
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.56), 0 8px 24px rgba(30, 116, 210, 0.36);
+    }
+    .create-mode-glass {
+      width: 134px;
+      background: rgba(255, 255, 255, 0.54);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 4px 12px rgba(15, 28, 46, 0.06);
+    }
+
+    .create-primary-cta {
+      height: 52px;
+      border-radius: 999px;
+      background: #111318;
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 12px 26px rgba(17, 19, 24, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transition: transform 0.12s var(--ease-out), background 0.22s ease, opacity 0.22s ease;
+    }
+    .create-primary-cta.is-loading {
+      background: #8E939C;
+      opacity: 1;
+      pointer-events: none;
+    }
+    @keyframes createSpin {
+      to { transform: rotate(360deg); }
+    }
+    .create-btn-spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      border-top-color: #FFFFFF;
+      animation: createSpin 0.7s linear infinite;
+    }
+
+    .create-draft-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transform: translateY(28px);
+      pointer-events: none;
+      transition: grid-template-rows 0.64s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease 0.14s, transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+    }
+    .create-draft-inner {
+      overflow: hidden;
+    }
+    #tab-create.is-draft-open .create-draft-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="py-6 px-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8">
+
+  <!-- Left / Top: Interaction Lab HUD -->
+  <aside class="w-full max-w-[390px] lg:w-[340px] bg-white/90 backdrop-blur rounded-[24px] p-5 shadow-sm border border-[#E2E8F0] space-y-4 lg:sticky lg:top-6">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#1E74D2] border border-[#CBE7FF] text-[11px] font-semibold">
+          <span>风格 D · v2</span>
+          <span class="opacity-50">·</span>
+          <span> 轻蓝极简版</span>
+        </div>
+        <h1 class="text-[17px] font-bold text-[#111318] mt-2">AI Vlog 可交互手机原型</h1>
+        <p class="text-[12px] text-[#6B7280] mt-0.5 leading-relaxed">
+          全宽渐进玻璃雾化 Tab 栏、瓷白冷雾画布与淡蓝强调色，将长文案与细项收拢至悬浮详情抽屉。
+        </p>
+      </div>
+    </div>
+
+    <!-- Live Haptic Feedback Monitor -->
+    <div class="rounded-[18px] bg-[#111318] text-white p-3.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] uppercase tracking-wider text-[#9CA3AF] font-semibold">Micro-Haptic Monitor</span>
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-[#8FD2FF] cursor-pointer">
+          <input id="sound-toggle" type="checkbox" checked class="accent-[#6EC0FF]" />
+          <span>拟真触觉声</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span id="haptic-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-[#8FD2FF] shrink-0">L0 · 就绪</span>
+        <span id="haptic-desc" class="text-[12px] text-[#D1D5DB] truncate">点击手机内组件触发对应震动等级</span>
+      </div>
+    </div>
+
+    <!-- Quick Jump Controls -->
+    <div class="space-y-2">
+      <div class="text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider">快速跳转核心屏 / 抽屉</div>
+      <div class="grid grid-cols-2 gap-2 text-[12px]">
+        <button data-jump="tab-studio" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P2 极简主页</button>
+        <button data-jump="tab-character" class="tactile px-3 py-2 rounded-xl bg-[#E8F4FF] hover:bg-[#D5ECFF] font-semibold text-left text-[#1E74D2]">角色工坊 Tab</button>
+        <button data-jump="open-hatch-flow" class="tactile px-3 py-2 rounded-xl bg-[#111318] text-white hover:opacity-90 font-semibold text-left">角色孵化 C0–C6</button>
+        <button data-jump="tab-create" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P3/P4 拍摄分镜</button>
+        <button data-jump="open-render" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P5 柔雾渲染态</button>
+        <button data-jump="tab-diary" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P6 日记时间线</button>
+        <button data-jump="open-player" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P7 9:16 播放器</button>
+        <button data-jump="open-wardrobe-sheet" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">近全屏档案弹窗</button>
+        <button data-jump="open-profile-sheet" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">P8 个人中心页</button>
+        <button data-jump="open-drill-sheet" class="tactile px-3 py-2 rounded-xl bg-[#F5F7FA] hover:bg-[#E8F4FF] font-medium text-left text-[#111318]">线索下钻抽屉</button>
+      </div>
+      <button data-jump="trigger-commit-demo" class="tactile plasma-cta-blue w-full py-2.5 px-3 rounded-full text-[12px] font-semibold">
+        触发 Commit · 看 Day 机械翻牌
+      </button>
+    </div>
+
+    <!-- Checklist of Verified Behaviors -->
+    <div class="pt-2 border-t border-[#EDF1F6] text-[11.5px] text-[#6B7280] space-y-1.5">
+      <div class="font-semibold text-[#111318]">v2 重点对标改进：</div>
+      <div>• <b>P3/P4 黑曜石天幕 + 收顶转场</b>：入屏深黑渐变自顶铺展、硬件示意图与天蓝点缀渐显，点击黑色主按钮流畅收拢至顶部展开分镜</div>
+      <div>• <b>P8 个人中心 + 放大轮盘</b>：左上头像球直达个人页，支持全宽贴边滑动换头像</div>
+      <div>• <b>全局顶部掉落 Toast</b>：从灵动岛下方弹落黑曜石绿勾胶囊提示</div>
+      <div>• <b>今日档案与待续线索无限懒加载</b>：横滑档案 / 叠卡翻阅均取消「查看全部」</div>
+    </div>
+  </aside>
+
+  <!-- Right: 390x844 iPhone Frame -->
+  <main class="phone-bezel">
+    <!-- Dynamic Island & Status Bar (Always on top of viewport screens) -->
+    <div class="absolute top-0 left-0 right-0 h-[46px] px-6 flex items-center justify-between z-[35] pointer-events-none">
+      <span id="status-time" class="num-font text-[14px] font-semibold text-[#111318] transition-colors duration-300">9:41</span>
+      <div class="w-[104px] h-[28px] bg-[#111318] rounded-full"></div>
+      <div id="status-icons" class="flex items-center gap-1.5 text-[#111318] transition-colors duration-300">
+        <svg width="16" height="11" viewBox="0 0 18 12" fill="none"><rect x="1" y="7" width="2.5" height="4" rx="0.8" fill="currentColor"/><rect x="5" y="5" width="2.5" height="6" rx="0.8" fill="currentColor"/><rect x="9" y="3" width="2.5" height="8" rx="0.8" fill="currentColor"/><rect x="13" y="1" width="2.5" height="10" rx="0.8" fill="currentColor"/></svg>
+        <svg width="21" height="11" viewBox="0 0 24 12" fill="none"><rect x="0.75" y="1.25" width="19.5" height="9.5" rx="2.5" stroke="currentColor" stroke-width="1.3"/><rect x="2.5" y="3" width="15" height="6" rx="1.2" fill="currentColor"/><path d="M22 4.5V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <!-- Main Viewport (Scales to 0.955 when floating sheet opens) -->
+    <div id="phone-viewport" class="phone-viewport">
+      <!-- Dynamic Top Ambient Mist -->
+      <div id="ambient-mist" class="absolute top-0 left-0 right-0 h-[300px] pointer-events-none transition-all duration-500"
+           style="background: linear-gradient(180deg, rgba(138, 204, 255, 0.44) 0%, rgba(189, 228, 255, 0.20) 50%, rgba(245, 247, 250, 0) 100%);"></div>
+
+      <!-- TAB 1: P2 极简主页 (Fixed Top Progressive Glass Bar + Scrollable Content) -->
+      <section id="tab-studio" class="tab-panel absolute inset-0 overflow-hidden">
+        <!-- Fixed Top Progressive Frosted-Glass Blur Veil -->
+        <div class="studio-top-glass"></div>
+
+        <!-- Fixed Top Utility Bar (Plasma: Left Blue Profile Orb + Right Orbital Character Switcher) -->
+        <div id="studio-top-bar" class="absolute top-[48px] left-0 right-0 px-5 pt-1 pb-1 flex items-center justify-between z-[18] pointer-events-none">
+          <!-- Top-Left: Glowing Blue Profile Orb -->
+          <button id="profile-orb-btn" class="tactile profile-orb pointer-events-auto" aria-label="个人中心">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="8.2" r="3.8"/>
+              <path d="M5.2 19.6a6.8 6.8 0 0 1 13.6 0c0 .8-.6 1.4-1.4 1.4H6.6c-.8 0-1.4-.6-1.4-1.4Z"/>
+            </svg>
+          </button>
+
+          <!-- Top-Right: White Capsule with Orbital Rotating Character Dial & Unselected Blur -->
+          <button id="char-switcher-pill" class="tactile char-reel-pill pointer-events-auto" aria-label="切换角色">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#111318" aria-hidden="true">
+              <path d="M9.5 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6.5 0a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6ZM3 19.2c0-2.9 2.9-5.2 6.5-5.2s6.5 2.3 6.5 5.2c0 .5-.4.8-.9.8H3.9c-.5 0-.9-.3-.9-.8Zm14.2.8c.5-.6.8-1.3.8-2.1 0-1.4-.7-2.6-1.8-3.5.3-.1.7-.1 1-.1 2.7 0 4.8 1.8 4.8 4.1 0 .9-.7 1.6-1.6 1.6h-3.2Z"/>
+            </svg>
+            <span id="char-reel-window" class="char-reel-window" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <!-- Inner Scrollable Content (Passes Beneath Fixed Top Frosted Glass) -->
+        <div id="tab-studio-scroll" class="absolute inset-0 pt-[96px] pb-[96px] overflow-y-auto no-scrollbar">
+          <!-- Hero Metric (Generous Breathing Room) -->
+          <div id="studio-hero" class="px-5 pt-2 pb-5 text-center origin-top will-change-transform">
+          <div id="studio-subtitle" class="text-[12.5px] font-medium text-[#6B7280]">林小夏 · 上海 11° · 自由平面设计师</div>
+          <div class="mt-1.5 flex items-baseline justify-center text-[48px] font-bold text-[#111318] num-font tracking-[-0.03em] leading-[54px]">
+            <span>Day</span><span class="inline-block w-[10px]"></span><span class="inline-flex items-baseline"><span id="odo-tens" class="odo-wrap"></span><span id="odo-ones" class="odo-wrap"></span></span>
+          </div>
+          <button id="hero-status-pill" class="tactile mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/75 backdrop-blur border border-white/90 text-[12px] font-medium text-[#4B5563] shadow-[0_2px_8px_rgba(15,28,46,0.035)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#4AA8FF]"></span>
+            <span id="studio-meta-pill">小雨 · 刚改完稿子</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" class="text-[#9CA3AF]"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <!-- Primary 2-Pill Action Row (Luminous Sky Blue + Obsidian Black) -->
+        <div class="px-5 pb-5 grid grid-cols-2 gap-2.5">
+          <button id="go-create-cta" class="tactile plasma-cta-blue h-[48px] rounded-full font-semibold text-[14px] flex items-center justify-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="6.5" width="13" height="11" rx="2.8" stroke="#0D1520" stroke-width="2"/><path d="M16 10l5-3v10l-5-3v-4Z" stroke="#0D1520" stroke-width="2" stroke-linejoin="round"/></svg>
+            <span>拍今日 Vlog</span>
+          </button>
+          <button id="go-auto-cta" class="tactile plasma-cta-dark h-[48px] rounded-full font-semibold text-[14px] flex items-center justify-center gap-2">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9L12 3Z" fill="#8FD2FF"/><path d="M19 3l.8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z" fill="#8FD2FF"/></svg>
+            <span>AI 提案</span>
+          </button>
+        </div>
+
+        <!-- Body Overview: Horizontal Photo Archive Cards + Reverse-Chronological Timeline -->
+        <div class="space-y-5">
+          <!-- Section 1: Horizontal Photo Archive Cards (Infinite Lazy-Load) -->
+          <div>
+            <div class="px-5 mb-2.5 flex items-center justify-between">
+              <span class="text-[13px] font-semibold text-[#6B7280]">今日档案</span>
+              <span class="text-[11px] font-medium text-[#9CA3AF]">左滑加载更多</span>
+            </div>
+            <div id="archive-cards-rail" class="archive-rail no-scrollbar"></div>
+          </div>
+
+          <!-- Section 2: Open Loops (Plasma Swipable Stacked Card Deck + Infinite Lazy-Load) -->
+          <div>
+            <div class="px-5 mb-2.5 flex items-center justify-between">
+              <span class="text-[13px] font-semibold text-[#6B7280]">待续线索</span>
+              <span id="loops-lazy-pill" class="text-[11px] font-medium text-[#9CA3AF] transition-colors">左右滑动翻阅</span>
+            </div>
+            <div class="px-5">
+              <div class="loops-deck-stage">
+                <div id="studio-loops-list" class="loops-deck-viewport"></div>
+                <div class="mt-2 flex items-center justify-center gap-1.5" id="loops-deck-dots"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quiet Sync Footer -->
+          <div id="studio-sync-footer" class="px-5 pt-1 pb-2 text-center text-[11px] text-[#9CA3AF]">
+            连续性记忆引擎已同步 · v12
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 角色工坊 (Character Atelier 3D Pedestal & Bento Hub) -->
+      <section id="tab-character" class="tab-panel hidden absolute inset-0 overflow-hidden"></section>
+
+      <!-- TAB 2: P3/P4 拍摄 (Daily Create - Plasma Blue Mist Hero & Collapse-to-Top) -->
+      <section id="tab-create" class="tab-panel hidden absolute inset-0 overflow-y-auto no-scrollbar bg-[#F5F7FA]">
+        <div id="create-sky-backdrop" class="create-sky-backdrop" aria-hidden="true"></div>
+
+        <div class="create-shell">
+          <!-- Top Studio Hardware Hero Stage (Collapses smoothly to top when draft opens) -->
+          <div class="create-hero-stage">
+            <div class="create-hero-visual">
+              <div class="relative w-[286px] h-[252px] flex items-center justify-center">
+                <img src="./assets/shoot_hero.png" alt="今日拍摄示意图" class="w-full h-full object-cover rounded-[28px]" />
+                <span class="create-hero-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/30 backdrop-blur-md border border-white/50 text-white text-[11px] font-semibold shadow-sm whitespace-nowrap">
+                  <span class="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse"></span>
+                  <span>9:16 实拍跳剪引擎</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Collapsed Top Header Bar (Reveals cleanly when storyboard opens) -->
+            <div class="create-compact-bar flex items-end justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold text-white/80 tracking-wide">Day <span class="js-day-num">12</span> · <span class="js-char-name">林小夏</span> · 拍摄分镜</div>
+                <h2 id="create-compact-prompt" class="text-[18px] font-bold text-white leading-tight truncate mt-0.5">拍今日 Vlog</h2>
+                <div id="create-compact-meta" class="text-[11px] text-white/85 mt-0.5 truncate">已选 1 件穿搭道具 · 3 镜 22s</div>
+              </div>
+              <button id="reopen-create-hero-btn" class="tactile shrink-0 px-3 py-1.5 rounded-full bg-white/25 backdrop-blur-md border border-white/40 text-white text-[11.5px] font-semibold">
+                编辑灵感 ⌄
+              </button>
+            </div>
+          </div>
+
+          <!-- Lower-Half Interactive Setup (Collapses smoothly upward on CTA click) -->
+          <div class="create-setup-collapsible">
+            <div class="create-setup-inner px-5 pt-0 pb-2 space-y-3">
+              <!-- Stagger 1: 3D Orbiting Liquid-Glass Wardrobe & Prop Ring -->
+              <div class="create-stagger-1">
+                <div id="create-outfit-chips" class="outfit-orbit-stage" aria-label="3D 旋转穿搭与道具选择"></div>
+              </div>
+
+              <!-- Stagger 2: Editorial Header + Compact Glass Switch & Prompt Box -->
+              <div class="create-stagger-2 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[12px] font-medium text-[#6B7280]">Day <span class="js-day-num">12</span> · <span class="js-char-name">林小夏</span></div>
+                    <h2 class="text-[24px] font-bold text-[#111318] tracking-[-0.025em] leading-tight mt-0.5">拍今日 Vlog</h2>
+                  </div>
+                  <div class="seg-wrap create-mode-glass shrink-0">
+                    <div id="mode-thumb" class="seg-thumb"></div>
+                    <button id="mode-manual" class="tactile relative z-10 py-1 text-[11.5px] font-semibold text-[#111318]">写一句</button>
+                    <button id="mode-auto" class="tactile relative z-10 py-1 text-[11.5px] font-medium text-[#4B5563]">AI 提案</button>
+                  </div>
+                </div>
+
+                <div class="min-h-[114px]">
+                  <div id="manual-input-area" class="h-full">
+                    <div class="h-full flex flex-col justify-between gap-1.5">
+                      <div class="rounded-[18px] bg-white/85 backdrop-blur-md border border-white/95 focus-within:border-[#6EC0FF] focus-within:bg-white px-3.5 py-2 shadow-[0_6px_20px_rgba(15,28,46,0.05)] transition-colors">
+                        <textarea id="daily-input" rows="2" class="w-full bg-transparent outline-none text-[13px] text-[#111318] resize-none leading-snug" placeholder="写一句今天的心情或小事… 输入 @ 关联表情/宠物/衣橱/房间">等二手复古台灯快递顺便哄煤球</textarea>
+                        <div id="create-linked-chips" class="hidden flex-wrap gap-1.5 pt-1.5 border-t border-[#EDF1F6]/80 mt-1"></div>
+                      </div>
+                      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        <button id="create-at-trigger" class="tactile shrink-0 px-2.5 py-1 rounded-full bg-[#E8F4FF] text-[#1E74D2] border border-[#CBE7FF] text-[11px] font-bold">@ 关联</button>
+                        <button class="tactile js-inspire shrink-0 px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-white/90 text-[11px] font-medium text-[#374151]" data-text="终于把那盏二手复古台灯等到了">#等快递开箱</button>
+                        <button class="tactile js-inspire shrink-0 px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-white/90 text-[11px] font-medium text-[#374151]" data-text="上海降温下雨，宅家煮了热汤喝">#阴雨天犯懒</button>
+                        <button class="tactile js-inspire shrink-0 px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-white/90 text-[11px] font-medium text-[#374151]" data-text="忍住没点全糖奶茶，戒糖第5天打卡">#戒糖打卡</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="auto-input-area" class="hidden h-full">
+                    <div class="h-full flex flex-col justify-center rounded-[18px] bg-white/85 backdrop-blur-md border border-white/95 px-4 py-3 text-[12.5px] text-[#374151] leading-relaxed shadow-[0_6px_20px_rgba(15,28,46,0.05)]">
+                      <span id="auto-proposal-text">林小夏将自动结合今天 <b>上海 11° 小雨转阴</b>、<b>煤球近况</b> 与进行中的 <b>待续生活线索</b>，主动发起今天的自拍吐槽。</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stagger 3: Prominent Obsidian Primary CTA with Sky-Blue Accent -->
+              <div class="create-stagger-3 pt-0.5 space-y-1.5">
+                <button id="generate-draft-btn" class="tactile create-primary-cta w-full text-[15px] flex items-center justify-center gap-2">
+                  <span id="gen-btn-spinner" class="create-btn-spinner hidden" aria-hidden="true"></span>
+                  <svg id="gen-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6-5.6-1.9 5.6-1.9L12 3Z" fill="#78C6FF"/></svg>
+                  <span id="gen-btn-label">生成分镜草稿</span>
+                </button>
+                <p class="text-center text-[11px] text-[#7A8699]">预计生成 3 镜 · 22s · <span id="create-footer-meta">已选 1 件穿搭道具</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating @ Mention Composite Picker -->
+          <div id="create-mention-popover" class="mention-popover hidden" role="listbox" aria-label="关联角色要素"></div>
+
+          <!-- Draft Container (Slides up cleanly as hero collapses to top) -->
+          <div id="draft-section" class="create-draft-panel">
+            <div class="create-draft-inner px-5 pt-2 pb-4 space-y-3">
+              <!-- Summary Card -->
+              <div class="soft-card p-4 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 id="draft-title" class="text-[15px] font-bold text-[#111318] leading-snug">上海降温11℃：等复古台灯，顺便哄一下煤球</h3>
+                  <span class="num-font px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[11px] font-semibold shrink-0">3 镜 · 22s</span>
+                </div>
+                <div class="flex items-center justify-between pt-0.5">
+                  <span class="text-[12px] text-[#6B7280]">共 3 项记忆增量待确认</span>
+                  <button id="open-draft-diff-btn" class="tactile text-[12px] font-semibold text-[#1E74D2]">查看拟写入记忆 ›</button>
+                </div>
+              </div>
+
+              <!-- Independent Skeletons OR Real Shots -->
+              <div id="draft-shots-container" class="space-y-2.5"></div>
+
+              <!-- Dual Action Bar -->
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button id="start-render-btn" class="tactile plasma-cta-blue h-[46px] rounded-full text-[13.5px] font-semibold flex items-center justify-center gap-1.5">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="6.5" width="13" height="11" rx="2.8" stroke="#0D1520" stroke-width="2"/><path d="M16 10l5-3v10l-5-3v-4Z" stroke="#0D1520" stroke-width="2" stroke-linejoin="round"/></svg>
+                  <span>开拍渲染</span>
+                </button>
+                <button id="commit-draft-btn" class="tactile plasma-cta-dark h-[46px] rounded-full text-[13.5px] font-semibold">
+                  写入日记
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: P6 日记 (Diary Timeline) -->
+      <section id="tab-diary" class="tab-panel hidden absolute inset-0 pt-[52px] pb-[96px] overflow-y-auto no-scrollbar">
+        <div class="px-5 pt-1 pb-6 space-y-3.5">
+          <div class="flex items-end justify-between">
+            <div>
+              <div id="diary-subtitle" class="text-[12px] font-medium text-[#6B7280]">林小夏的连载</div>
+              <h2 class="text-[22px] font-bold text-[#111318] tracking-tight">日记</h2>
+            </div>
+            <span id="diary-count-pill" class="num-font px-3 py-1 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[12px] font-semibold">3 篇</span>
+          </div>
+
+          <div id="diary-timeline-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- OVERLAY SCREEN: P5 拟人化渲染柔雾等待页 -->
+      <section id="screen-render" class="hidden absolute inset-0 z-[25] flex flex-col justify-between bg-[#F5F7FA]">
+        <div class="absolute top-0 left-0 right-0 h-[490px] pointer-events-none"
+             style="background: linear-gradient(180deg, #162231 0%, rgba(45,78,114,0.85) 30%, rgba(138,204,255,0.35) 64%, rgba(245,247,250,0) 100%);"></div>
+
+        <div class="relative z-10 pt-[52px] px-5 flex justify-end">
+          <button id="render-bg-btn" class="tactile text-[12.5px] font-medium text-white/90 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur border border-white/20">后台等待</button>
+        </div>
+
+        <div class="relative z-10 px-6 flex-1 flex flex-col items-center justify-center text-center space-y-3.5">
+          <div class="w-[112px] h-[112px] rounded-full bg-white/20 border border-white/45 flex items-center justify-center shadow-lg">
+            <img src="./linxiaoxia.jpg" alt="林小夏" class="w-[94px] h-[94px] rounded-full object-cover" onerror="this.style.display='none'" />
+          </div>
+          <div class="px-3.5 py-1 rounded-full bg-white/90 text-[12px] font-semibold text-[#111318] shadow-sm">@<span class="js-char-name">林小夏</span> · Day <span class="js-day-num">12</span></div>
+
+          <div class="space-y-1.5 min-h-[62px]">
+            <div id="render-narrative" class="blur-in text-[16.5px] font-bold text-[#111318]">林小夏正在找机位、点亮书桌台灯…</div>
+            <div class="text-[12px] text-[#6B7280]">已读取昨日记忆 · 橄榄绿开衫 · 11° 微雨底噪</div>
+          </div>
+
+          <div class="w-full soft-card p-4 text-left space-y-3">
+            <div class="flex items-center justify-between text-[13.5px] font-bold text-[#111318]">
+              <span id="render-stage-label">POV 跳剪渲染中</span>
+              <span id="render-pct" class="num-font text-[#1E74D2]">18%</span>
+            </div>
+            <div class="w-full h-[6px] rounded-full bg-[#E8EEF5] overflow-hidden">
+              <div id="render-bar" class="h-full rounded-full transition-all duration-500" style="width: 18%; background: linear-gradient(90deg, #6EC0FF 0%, #1E74D2 100%);"></div>
+            </div>
+            <div id="render-steps" class="space-y-2 text-[12px]"></div>
+          </div>
+        </div>
+
+        <div class="relative z-10 px-5 pb-7 space-y-2.5 text-center">
+          <div class="text-[11.5px] text-[#6B7280]">完成后自动提醒，离开页面也不会中断渲染</div>
+          <button id="render-bottom-btn" class="tactile w-full h-[48px] rounded-full bg-white text-[#111318] text-[14px] font-semibold shadow-sm">
+            先去翻翻日记
+          </button>
+        </div>
+      </section>
+
+      <!-- OVERLAY SCREEN: P7 9:16 竖屏成片播放器 + 记忆抽屉 -->
+      <section id="screen-player" class="hidden absolute inset-0 z-30 bg-[#111318] flex flex-col justify-between">
+        <!-- 9:16 POV Canvas -->
+        <div class="relative flex-1 overflow-hidden">
+          <img src="./linxiaoxia.jpg" alt="9:16 Vlog" class="w-full h-full object-cover pov-motion" />
+          <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/65 pointer-events-none"></div>
+
+          <!-- Top Controls -->
+          <div class="absolute top-[52px] left-4 right-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button id="player-close-btn" class="tactile w-[34px] h-[34px] rounded-full bg-black/40 backdrop-blur text-white flex items-center justify-center">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+              <span id="player-timestamp" class="num-font px-2.5 py-1 rounded-full bg-black/35 backdrop-blur text-white/95 text-[11px] font-medium">2026.11.30 21:40 · SH 11℃</span>
+            </div>
+            <button id="player-export-btn" class="tactile px-3 py-1.5 rounded-full bg-white/90 text-[#111318] text-[11.5px] font-bold shadow-sm">保存无水印</button>
+          </div>
+
+          <!-- Play/Pause Tap Zone & Oral Subtitle -->
+          <button id="player-tap-toggle" class="absolute inset-x-0 top-[105px] bottom-[90px] flex items-center justify-center bg-transparent">
+            <span id="player-pause-icon" class="hidden w-14 h-14 rounded-full bg-black/45 backdrop-blur text-white flex items-center justify-center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </span>
+          </button>
+
+          <div class="absolute bottom-5 left-5 right-5 text-center space-y-2 pointer-events-none">
+            <div id="player-subtitle" class="inline-block px-3 py-1 rounded-lg bg-black/45 backdrop-blur-sm text-white text-[13.5px] font-medium shadow">
+              讲真，上海今天一降温我就想犯懒…
+            </div>
+            <div class="w-full h-[3px] rounded-full bg-white/25 overflow-hidden">
+              <div id="player-progress-bar" class="h-full bg-[#8FD2FF] rounded-full transition-all duration-300" style="width: 38%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expandable Bottom Memory Diff Drawer -->
+        <div id="player-memory-panel" class="bg-white rounded-t-[28px] px-5 pt-3 pb-6 space-y-3 transition-all duration-300">
+          <div id="player-drawer-handle" class="tactile py-1 flex flex-col items-center">
+            <div class="w-9 h-1 rounded-full bg-[#DCE2EA]"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <div id="player-entry-title" class="text-[15px] font-bold text-[#111318]">Day 12 记忆增量账本</div>
+              <div id="player-entry-outfit" class="text-[11.5px] text-[#6B7280]">今日穿搭：橄榄绿粗针织开衫 · 手捏蓝点陶瓷杯</div>
+            </div>
+            <span id="player-entry-status" class="px-2.5 py-1 rounded-full bg-[#E6F7F2] text-[#127A62] text-[11px] font-semibold">已写入记忆</span>
+          </div>
+          <div id="player-diff-details" class="rounded-[16px] bg-[#F4F7FB] p-3 text-[12px] text-[#111318] space-y-1.5">
+            <div class="flex items-center gap-2"><span class="text-[#127A62] font-bold">✓</span><span>已完结：二手复古台灯快递已摆上书桌</span></div>
+            <div class="flex items-center gap-2"><span class="text-[#1E74D2] font-bold">→</span><span>推进中：戒糖戒奶茶挑战（第 5 天打卡）</span></div>
+          </div>
+          <button id="player-commit-btn" class="tactile plasma-cta-blue hidden w-full h-[46px] rounded-full text-[13.5px] font-semibold">
+            确认写入日记记忆
+          </button>
+        </div>
+      </section>
+
+      <!-- P8 Full-Screen Profile Screen (Plasma Profile Reference) -->
+      <section id="screen-profile" class="profile-screen no-scrollbar" aria-label="个人中心">
+        <div class="flex items-center justify-between">
+          <button id="profile-back-btn" class="tactile w-[40px] h-[40px] rounded-full bg-white shadow-[0_2px_10px_rgba(15,28,46,0.06)] flex items-center justify-center text-[#111318]" aria-label="返回主页">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#111318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <!-- Centered Avatar + Creator Tier -->
+        <div class="mt-3 flex flex-col items-center text-center">
+          <button id="profile-avatar-trigger" class="tactile relative w-[88px] h-[88px] rounded-full flex items-center justify-center" aria-label="编辑头像">
+            <div id="profile-page-avatar" class="w-full h-full rounded-full overflow-hidden flex items-center justify-center"></div>
+            <span class="absolute -top-0.5 -right-0.5 w-[26px] h-[26px] rounded-full bg-white shadow-[0_2px_8px_rgba(15,28,46,0.14)] flex items-center justify-center text-[#111318]">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" stroke="#111318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </button>
+
+          <button id="profile-tier-pill" class="tactile mt-4 inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[#E9ECEF] text-[#111318] text-[14.5px] font-semibold">
+            <span>标准创作者</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" class="text-[#6B7280]"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p class="mt-2 text-[12.5px] text-[#6B7280]">加入于 2026 年 12 月</p>
+        </div>
+
+        <!-- Dark Glossy Voice Clone Teaser Banner -->
+        <button id="profile-pro-banner" class="tactile mt-6 w-full rounded-[18px] p-4 text-left flex items-center justify-between gap-3 relative overflow-hidden shadow-[0_10px_24px_rgba(15,28,46,0.14)]" style="background: linear-gradient(135deg, #16181D 0%, #262932 55%, #111316 100%);">
+          <div class="space-y-1 relative z-[1]">
+            <div class="text-[15.5px] font-bold text-white tracking-[-0.01em]">10s 真实声纹克隆</div>
+            <div class="text-[12px] text-white/65">专属声线引擎 · 二期抢先体验</div>
+          </div>
+          <div class="w-[104px] h-[64px] rounded-[11px] shrink-0 p-2 flex flex-col justify-between relative overflow-hidden border border-white/15 shadow-inner" style="background: linear-gradient(145deg, #2D303A 0%, #16181E 60%, #0E1014 100%);">
+            <div class="flex items-center justify-between">
+              <span class="text-[8.5px] font-semibold text-white/75 tracking-wide">AI Vlog</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#8FD2FF]"></span>
+            </div>
+            <div class="flex items-end justify-between">
+              <span class="w-4 h-3 rounded-[3px] bg-gradient-to-br from-[#D1D5DB] to-[#9CA3AF]/70"></span>
+              <span class="text-[9.5px] font-bold italic text-white/90 tracking-wider">VOICE</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Accounts Group -->
+        <div class="mt-6 space-y-2">
+          <div class="px-1 text-[13px] font-medium text-[#6B7280]">主理人账号</div>
+          <div class="rounded-[20px] bg-white border border-white/90 shadow-[0_2px_12px_rgba(15,28,46,0.03)] divide-y divide-[#EFF2F6] overflow-hidden">
+            <button id="profile-account-row" class="tactile w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <div id="profile-row-avatar" class="w-[28px] h-[28px] rounded-full overflow-hidden flex items-center justify-center shrink-0"></div>
+              <div class="flex-1 min-w-0">
+                <div class="text-[15px] font-semibold text-[#111318] truncate">@lin_creator</div>
+                <div id="profile-account-meta" class="text-[12.5px] text-[#6B7280] truncate">个人主理人 · 3 位角色</div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-[#8E95A2] shrink-0"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button id="profile-hatch-row" class="tactile w-full px-4 py-3.5 flex items-center gap-3 text-left">
+              <span class="w-[28px] h-[28px] flex items-center justify-center text-[#5A6270] shrink-0">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="1.8"/></svg>
+              </span>
+              <span class="flex-1 text-[15px] font-medium text-[#111318]">孵化新角色</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-[#111318] shrink-0"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Referral & Creator Perks Card -->
+        <button id="profile-referral-row" class="tactile mt-4 w-full rounded-[20px] bg-white border border-white/90 shadow-[0_2px_12px_rgba(15,28,46,0.03)] px-4 py-3.5 flex items-center gap-3 text-left">
+          <span class="w-[28px] h-[28px] rounded-full border border-[#D4DAE3] flex items-center justify-center text-[#5A6270] shrink-0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5L4.2 16.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </span>
+          <div class="flex-1 min-w-0">
+            <div class="text-[15px] font-semibold text-[#111318]">邀请码与创作者权益</div>
+            <div class="text-[12.5px] text-[#6B7280] mt-0.5">解锁更多 9:16 高清渲染额度</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-[#8E95A2] shrink-0"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <!-- Grouped Settings List -->
+        <div class="mt-4 rounded-[20px] bg-white border border-white/90 shadow-[0_2px_12px_rgba(15,28,46,0.03)] divide-y divide-[#EFF2F6] overflow-hidden">
+          <button data-setting="记忆安全与隐私" class="tactile js-profile-setting w-full px-4 py-3.5 flex items-center gap-3 text-left">
+            <span class="w-[28px] h-[28px] flex items-center justify-center text-[#5A6270] shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flex-1 text-[15px] font-medium text-[#111318]">记忆安全与隐私</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-[#8E95A2] shrink-0"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button data-setting="成片导出与账单" class="tactile js-profile-setting w-full px-4 py-3.5 flex items-center gap-3 text-left">
+            <span class="w-[28px] h-[28px] flex items-center justify-center text-[#5A6270] shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8"/><path d="M14 3v5h5M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flex-1 text-[15px] font-medium text-[#111318]">成片导出与账单</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-[#8E95A2] shrink-0"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button data-setting="渲染完成提醒" class="tactile js-profile-setting w-full px-4 py-3.5 flex items-center gap-3 text-left">
+            <span class="w-[28px] h-[28px] flex items-center justify-center text-[#5A6270] shrink-0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.3 20a2 2 0 0 0 3.4 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span class="flex-1 text-[15px] font-medium text-[#111318]">渲染完成提醒</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="text-[#8E95A2] shrink-0"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Bottom Progressive Frosted-Glass Fog & Evenly Spaced Plasma Tab Bar -->
+      <div class="bottom-fade-mask"></div>
+      <nav id="bottom-nav" class="plasma-tab-bar" aria-label="主导航">
+        <div id="tab-indicator" class="plasma-tab-indicator"></div>
+        <button data-tab="tab-studio" data-index="0" class="tactile plasma-tab-btn js-nav-btn is-active">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M10.7 3.4a2 2 0 0 1 2.6 0l6 5.2A2 2 0 0 1 20 10.1V18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7.9a2 2 0 0 1 .7-1.5l6-5.2Z"/>
+          </svg>
+          <span class="js-tab-label">主页</span>
+        </button>
+        <button data-tab="tab-character" data-index="1" class="tactile plasma-tab-btn js-nav-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="10.5" cy="8.2" r="3.6"/>
+            <path d="M4.2 19.3c0-3.1 2.8-5.3 6.3-5.3s6.3 2.2 6.3 5.3c0 .7-.5 1.2-1.2 1.2H5.4c-.7 0-1.2-.5-1.2-1.2Z"/>
+            <path d="M18.6 3.5l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8.8-2.1Z"/>
+          </svg>
+          <span class="js-tab-label">角色</span>
+        </button>
+        <button data-tab="tab-create" data-index="2" class="tactile plasma-tab-btn js-nav-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="2.5" y="6" width="13.5" height="12" rx="3.4"/>
+            <path d="M17.2 9.8a1.2 1.2 0 0 1 .5-.9l2.7-1.7a1 1 0 0 1 1.6.8v8a1 1 0 0 1-1.6.8l-2.7-1.7a1.2 1.2 0 0 1-.5-.9V9.8Z"/>
+          </svg>
+          <span class="js-tab-label">拍摄</span>
+        </button>
+        <button data-tab="tab-diary" data-index="3" class="tactile plasma-tab-btn js-nav-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6.5 3.5A2.5 2.5 0 0 0 4 6v12a2.5 2.5 0 0 0 2.5 2.5h11A2.5 2.5 0 0 0 20 18V6a2.5 2.5 0 0 0-2.5-2.5h-11Zm2.2 4.5h6.6a.9.9 0 1 1 0 1.8H8.7a.9.9 0 1 1 0-1.8Zm0 4.2h4.6a.9.9 0 1 1 0 1.8H8.7a.9.9 0 1 1 0-1.8Z"/>
+          </svg>
+          <span class="js-tab-label">日记</span>
+        </button>
+      </nav>
+      <div class="home-indicator"></div>
+    </div>
+
+    <!-- Character Atelier Detail Overlay (B1-B6 FLIP Expansion) & Hatch Flow (C0-C6) -->
+    <section id="atelier-page" class="atelier-page" aria-hidden="true"></section>
+    <section id="hatch-flow" class="hatch-flow" aria-hidden="true"></section>
+
+    <!-- Floating Morphing Nested Bottom Sheet (Sibling to phone-viewport so it sits crisp on top) -->
+    <div id="sheet-backdrop" class="sheet-backdrop"></div>
+    <div id="floating-sheet" class="floating-sheet">
+      <div class="pt-2.5 pb-1 flex justify-center">
+        <div class="w-9 h-1 rounded-full bg-[#DCE2EA]"></div>
+      </div>
+      <!-- Sheet Top Nav Row -->
+      <div class="px-4 py-1 flex items-center justify-between">
+        <button id="sheet-back-btn" class="tactile opacity-0 pointer-events-none w-[32px] h-[32px] rounded-full bg-[#EFF3F8] flex items-center justify-center text-[#111318] transition-opacity duration-200" aria-label="返回">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#111318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="sheet-close-btn" class="tactile w-[32px] h-[32px] rounded-full bg-[#EFF3F8] flex items-center justify-center text-[#111318]" aria-label="关闭">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#111318" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <!-- Sheet Dynamic Body -->
+      <div id="sheet-body" class="px-5 pb-5 pt-1 transition-all duration-200"></div>
+    </div>
+
+    <!-- Near-Fullscreen Layered Archive Modal (Plasma Reference) -->
+    <div id="archive-modal-backdrop" class="modal-backdrop"></div>
+    <div id="archive-modal" class="archive-modal" role="dialog" aria-modal="true" aria-label="档案详情">
+      <div class="pt-2.5 flex justify-center shrink-0">
+        <div class="w-9 h-1 rounded-full bg-[#CBD2DC]"></div>
+      </div>
+      <div class="px-4 pt-1 pb-1 flex justify-end shrink-0">
+        <button id="archive-modal-close" class="tactile w-[34px] h-[34px] rounded-full bg-white shadow-[0_2px_10px_rgba(15,28,46,0.08)] flex items-center justify-center text-[#111318]" aria-label="关闭档案详情">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="#111318" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="archive-modal-scroll" class="flex-1 overflow-y-auto no-scrollbar px-5 pt-0 pb-7"></div>
+      <div id="archive-modal-footer" class="modal-footer-bar shrink-0"></div>
+    </div>
+
+    <!-- Hidden Avatar Photo File Input -->
+    <input id="avatar-file-input" type="file" accept="image/*" class="hidden" />
+
+    <!-- Global Top-Drop Pill Toast -->
+    <div id="phone-toast" class="plasma-toast" role="status" aria-live="polite">
+      <span class="w-[18px] h-[18px] rounded-full bg-[#2AC769] text-[#111318] flex items-center justify-center shrink-0">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span id="phone-toast-text">头像已更新</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // --- State ---
+      const state = {
+        activeCharId: "lin",
+        dayIndex: 12,
+        diaryVersion: 12,
+        mode: "manual",
+        selectedOutfits: new Set(["olive"]),
+        activeTab: "tab-studio",
+        loopDeckIndex: 0,
+        archiveLoadedBatches: 0,
+        archiveLoading: false,
+        archiveCardsMap: {},
+        loopsLoading: false,
+        extraLoopCursor: 0,
+        renderTimer: null,
+        subtitleTimer: null,
+        sheetLevel: 1,
+        currentLoopId: null,
+        userProfile: {
+          handle: "@lin_creator",
+          tier: "标准创作者",
+          joined: "加入于 2026 年 12 月",
+          selectedAvatarId: "blue",
+          customPhotoUrl: null,
+          avatarOptions: [
+            { id: "photo", kind: "photo", src: "./linxiaoxia.jpg", label: "1" },
+            { id: "silver", kind: "orb", cls: "avatar-orb-silver", label: "1" },
+            { id: "blue", kind: "orb", cls: "avatar-orb-blue", label: "1" },
+            { id: "coral", kind: "orb", cls: "avatar-orb-coral", label: "1" },
+            { id: "mint", kind: "orb", cls: "avatar-orb-mint", label: "1" },
+          ],
+        },
+        draftShots: [
+          {
+            idx: 1,
+            type: "selfie_talking",
+            typeLabel: "对镜自拍",
+            dur: 8,
+            dialogue: "[breath] 讲真，上海今天一降温我就想犯懒，[pause_short] 刚把客户稿子发过去，结果同城快递比我预期早到半小时……",
+          },
+          {
+            idx: 2,
+            type: "pov_broll",
+            typeLabel: "POV 空镜",
+            dur: 6,
+            dialogue: "你们看这盏二手复古台灯，暖光一开整个书桌都温柔了，[chuckle] 煤球还在旁边背对着我闹脾气呢。",
+          },
+          {
+            idx: 3,
+            type: "selfie_talking",
+            typeLabel: "对镜总结",
+            dur: 8,
+            dialogue: "今天也是戒糖第 5 天，拿热美式凑合一下，[breath] 算了先这样吧，明天见！",
+          },
+        ],
+        draftDiffItems: [
+          { kind: "done", text: "已完结：收到二手复古台灯并摆上书桌" },
+          { kind: "next", text: "推进中：戒糖戒奶茶挑战（第 5 天打卡）" },
+          { kind: "next", text: "陪伴互动：用猫条哄好闹脾气的伴侣动物" },
+        ],
+        draftCommitted: false,
+        diaryEntries: [
+          {
+            id: "d12_init",
+            day: 12,
+            date: "2026-11-30",
+            title: "上海降温11℃：等复古台灯，顺便哄煤球",
+            summary: "收到二手复古台灯并摆上书桌；戒糖第5天成功打卡。",
+            status: "draft",
+            shotsCount: 3,
+            dur: 22,
+          },
+          {
+            id: "d11",
+            day: 11,
+            date: "2026-11-29",
+            title: "降温拆了橄榄绿开衫，和煤球冷战一晚上",
+            summary: "给煤球剪指甲被抓了一道红印，在客厅沙发上互相不理对方。",
+            status: "committed",
+            shotsCount: 3,
+            dur: 24,
+          },
+          {
+            id: "d10",
+            day: 10,
+            date: "2026-11-28",
+            title: "被甲方要求 Logo 放大五倍，晚上淘了复古台灯",
+            summary: "泡了脚心情好转，下单二手复古台灯等待同城闪送。",
+            status: "committed",
+            shotsCount: 2,
+            dur: 18,
+          },
+        ],
+        characters: {
+          lin: {
+            id: "lin",
+            name: "林小夏",
+            shortChar: "林",
+            hasAvatarImg: true,
+            avatarCls: "bg-[#FFE8DC] text-[#B84A27]",
+            job: "自由平面设计师",
+            city: "上海",
+            weather: "11°",
+            weatherFull: "小雨转阴",
+            voice: "Vivian",
+            statusShort: "小雨 · 刚改完稿子",
+            mist: "linear-gradient(180deg, rgba(138, 204, 255, 0.44) 0%, rgba(189, 228, 255, 0.20) 50%, rgba(245, 247, 250, 0) 100%)",
+            petName: "煤球",
+            petBreed: "胖狸花猫",
+            petBadge: "闹脾气中",
+            petBadgeTone: "amber",
+            petDetailDesc: "昨天刚被剪完指甲，这会儿正闹小脾气背对着人睡觉，今天拍空镜可以用冻干猫条哄一哄。",
+            petFeedPrompt: "用猫条哄一下还在生气的煤球",
+            mood: "刚改完一版客户稿子，有点疲惫但准备奖励自己点个热汤。上海今晚小雨转阴，房间里开着暖黄台灯。",
+          },
+          chen: {
+            id: "chen",
+            name: "陈默",
+            shortChar: "陈",
+            hasAvatarImg: false,
+            avatarCls: "bg-[#D9EEFF] text-[#1358A8]",
+            job: "独立咖啡馆主理人",
+            city: "杭州",
+            weather: "15°",
+            weatherFull: "晴转多云",
+            voice: "阿泽",
+            statusShort: "晴转多云 · 刚烘完豆子",
+            mist: "linear-gradient(180deg, rgba(164, 212, 248, 0.42) 0%, rgba(218, 233, 245, 0.22) 50%, rgba(245, 247, 250, 0) 100%)",
+            petName: "豆包",
+            petBreed: "柴犬",
+            petBadge: "打盹晒太阳",
+            petBadgeTone: "blue",
+            petDetailDesc: "下午趴在咖啡馆吧台门口晒太阳打盹，偶尔抬头朝进店的熟客摇摇尾巴。",
+            petFeedPrompt: "拍一段吧台门口晒太阳打盹的豆包",
+            mood: "刚烘完两锅埃塞豆子，店里放着黑胶唱片，准备收工录一段下班碎碎念。",
+          },
+          su: {
+            id: "su",
+            name: "苏晚",
+            shortChar: "苏",
+            hasAvatarImg: false,
+            avatarCls: "bg-[#DFF5EE] text-[#0F6A54]",
+            job: "独立绘本插画师",
+            city: "成都",
+            weather: "18°",
+            weatherFull: "多云微风",
+            voice: "清禾",
+            statusShort: "多云 · 刚画完绘本草图",
+            mist: "linear-gradient(180deg, rgba(154, 224, 214, 0.40) 0%, rgba(206, 238, 234, 0.20) 50%, rgba(245, 247, 250, 0) 100%)",
+            petName: "年糕",
+            petBreed: "垂耳兔",
+            petBadge: "啃提摩西草",
+            petBadgeTone: "blue",
+            petDetailDesc: "窝在画架脚边的草垫上慢悠悠啃干草，耳朵一晃一晃的，特别适合当今日空镜主角。",
+            petFeedPrompt: "拍一段画架旁正在啃草的垂耳兔年糕",
+            mood: "刚把新绘本第三章水彩线稿铺完，泡了杯栀子花绿茶准备录几句今晚的碎碎念。",
+          },
+        },
+        wardrobe: [
+          { id: "grey", name: "洗水灰卫衣", count: 5, icon: "shirt", mist: "linear-gradient(180deg, rgba(186, 204, 224, 0.44) 0%, rgba(226, 234, 242, 0.20) 50%, rgba(245, 247, 250, 0) 100%)" },
+          { id: "olive", name: "橄榄绿开衫", count: 1, icon: "shirt", mist: "linear-gradient(180deg, rgba(154, 206, 212, 0.42) 0%, rgba(212, 236, 236, 0.20) 50%, rgba(245, 247, 250, 0) 100%)" },
+          { id: "mug", name: "蓝点陶瓷杯", count: 7, icon: "cup", mist: "linear-gradient(180deg, rgba(138, 204, 255, 0.48) 0%, rgba(196, 232, 255, 0.22) 50%, rgba(245, 247, 250, 0) 100%)" },
+          { id: "glasses", name: "银丝细框镜", count: 9, icon: "glasses", mist: "linear-gradient(180deg, rgba(176, 206, 236, 0.44) 0%, rgba(218, 234, 248, 0.20) 50%, rgba(245, 247, 250, 0) 100%)" },
+          { id: "tote", name: "帆布托特包", count: 4, icon: "bag", mist: "linear-gradient(180deg, rgba(164, 198, 228, 0.44) 0%, rgba(214, 230, 246, 0.20) 50%, rgba(245, 247, 250, 0) 100%)" },
+        ],
+        loops: [
+          {
+            id: "lamp",
+            day: 12,
+            status: "today",
+            title: "二手复古台灯快递",
+            desc: "今天同城闪送送达，准备摆上书桌",
+            tag: "预计今日",
+            pillCls: "bg-[#E8F4FF] text-[#1E74D2]",
+            history: [
+              "Day 10 · 晚上泡完脚在闲鱼淘到这盏黄铜玻璃台灯",
+              "Day 11 · 卖家已打包发货，同城闪送中",
+              "Day 12 · 今日即将送达，计划放卧室原木书桌左侧",
+            ],
+          },
+          {
+            id: "milktea",
+            day: 10,
+            status: "active",
+            title: "戒糖戒奶茶挑战",
+            desc: "已连续第 5 天，阴雨天容易破戒",
+            tag: "进行中",
+            pillCls: "bg-[#EFF3F8] text-[#4B5563]",
+            history: [
+              "Day 8 · 立下 flag：连续 14 天不喝全糖奶茶",
+              "Day 10 · 用手冲热美式顶住了下午困意",
+              "Day 12 · 阴雨天极度想喝热芋泥波波，靠意志力坚持第 5 天",
+            ],
+          },
+          {
+            id: "menu",
+            day: 7,
+            status: "resolved",
+            title: "独立咖啡馆菜单设计单",
+            desc: "已交付稿件并收到稿费，加餐庆祝",
+            tag: "已完结",
+            pillCls: "bg-[#E6F7F2] text-[#127A62]",
+            history: [
+              "Day 5 · 接到朋友独立咖啡馆的秋季手绘菜单单子",
+              "Day 7 · 顺利定稿交付，给自己和煤球加了顿大餐",
+            ],
+          },
+        ],
+        extraLoopsPool: [
+          {
+            id: "pour_over",
+            day: 5,
+            status: "resolved",
+            title: "手冲埃塞耶加雪菲打卡",
+            desc: "磨豆粗细终于调对了，花果香很干净",
+            tag: "已完结",
+            pillCls: "bg-[#E6F7F2] text-[#127A62]",
+            history: [
+              "Day 3 · 新拆的埃塞豆子前两次萃取过萃发苦",
+              "Day 5 · 调粗两格研磨度，91℃水温冲出明亮柑橘酸香",
+            ],
+          },
+          {
+            id: "pothos",
+            day: 3,
+            status: "resolved",
+            title: "阳台绿萝换盆记录",
+            desc: "剪掉枯叶重新水培了一枝放书桌",
+            tag: "已完结",
+            pillCls: "bg-[#E6F7F2] text-[#127A62]",
+            history: [
+              "Day 2 · 发现书桌旁的老绿萝根系长满小陶盆",
+              "Day 3 · 换上透气大陶盆，多留了一小枝插在玻璃瓶里",
+            ],
+          },
+          {
+            id: "move_in",
+            day: 1,
+            status: "resolved",
+            title: "搬进上海老小区第一晚",
+            desc: "整理好原木书桌与暖黄台灯，正式开拍",
+            tag: "里程碑",
+            pillCls: "bg-[#E8F4FF] text-[#1E74D2]",
+            history: [
+              "Day 1 · 纸箱堆满客厅，先把书桌一角收拾干净架起手机",
+            ],
+          },
+        ],
+      };
+
+      // --- Micro-Haptic Simulator (Visual HUD + WebAudio click + navigator.vibrate) ---
+      let audioCtx = null;
+      const hapticBadge = document.getElementById("haptic-badge");
+      const hapticDesc = document.getElementById("haptic-desc");
+      const soundToggle = document.getElementById("sound-toggle");
+
+      function playClickTone(freq, dur, gainVal) {
+        if (!soundToggle || !soundToggle.checked) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      function triggerHaptic(level, reason) {
+        const meta = {
+          L1: { label: "L1 · selectionClick", cls: "bg-white/15 text-[#8FD2FF]", freq: 520, dur: 0.02, gain: 0.04, vib: 8 },
+          L2: { label: "L2 · lightImpact", cls: "bg-[#8FD2FF] text-[#0D1520]", freq: 240, dur: 0.035, gain: 0.08, vib: 16 },
+          L3: { label: "L3 · mediumImpact", cls: "bg-[#127A62] text-white", freq: 180, dur: 0.055, gain: 0.12, vib: [20, 60, 22] },
+        }[level] || { label: "L0", cls: "bg-white/15 text-white", freq: 0, dur: 0, gain: 0, vib: 0 };
+
+        hapticBadge.className = `px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 haptic-flash ${meta.cls}`;
+        hapticBadge.textContent = meta.label;
+        hapticDesc.textContent = reason;
+        if (meta.freq) playClickTone(meta.freq, meta.dur, meta.gain);
+        if (level === "L3") {
+          setTimeout(() => playClickTone(260, 0.045, 0.09), 80);
+        }
+        if (navigator.vibrate && meta.vib) {
+          try { navigator.vibrate(meta.vib); } catch (_) {}
+        }
+      }
+
+      // --- Toast (Global Top-Drop Pill) ---
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("phone-toast");
+        const txt = document.getElementById("phone-toast-text");
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        el.classList.remove("show");
+        void el.offsetWidth;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove("show");
+        }, 2300);
+      }
+
+      // --- Odometer Rolling Counter (54px height) ---
+      const ODO_HEIGHT = 54;
+      function buildOdometer(el, digit) {
+        el.innerHTML = "";
+        const col = document.createElement("div");
+        col.className = "odo-col";
+        for (let i = 0; i <= 9; i++) {
+          const sp = document.createElement("span");
+          sp.className = "odo-digit";
+          sp.textContent = String(i);
+          col.appendChild(sp);
+        }
+        el.appendChild(col);
+        requestAnimationFrame(() => {
+          col.style.transform = `translateY(-${digit * ODO_HEIGHT}px)`;
+        });
+      }
+
+      function setOdometerNumber(num) {
+        const tens = Math.floor(num / 10) % 10;
+        const ones = num % 10;
+        const tensEl = document.getElementById("odo-tens");
+        const onesEl = document.getElementById("odo-ones");
+        if (!tensEl.firstChild) buildOdometer(tensEl, tens);
+        else tensEl.firstChild.style.transform = `translateY(-${tens * ODO_HEIGHT}px)`;
+        if (!onesEl.firstChild) buildOdometer(onesEl, ones);
+        else onesEl.firstChild.style.transform = `translateY(-${ones * ODO_HEIGHT}px)`;
+        document.querySelectorAll(".js-day-num").forEach((n) => { n.textContent = String(num); });
+      }
+
+      // --- Scroll-Linked Hero Subtle Depth (Top Glass Handles Frosted Blur) ---
+      const studioScroll = document.getElementById("tab-studio-scroll");
+      const studioHero = document.getElementById("studio-hero");
+      studioScroll.addEventListener("scroll", () => {
+        const y = Math.min(Math.max(studioScroll.scrollTop, 0), 110);
+        const ratio = y / 110;
+        const scale = (1 - ratio * 0.04).toFixed(3);
+        studioHero.style.transform = `scale(${scale})`;
+      });
+
+      // --- Tab Switching (Plasma Floating Pill Indicator & P3/P4 Entrance Choreography) ---
+      const tabIndicator = document.getElementById("tab-indicator");
+      const createTabPanel = document.getElementById("tab-create");
+      function openCreateHeroStage(replayEntrance = true) {
+        if (!createTabPanel) return;
+        createTabPanel.classList.remove("is-draft-open");
+        createTabPanel.scrollTop = 0;
+        if (replayEntrance) {
+          createTabPanel.classList.remove("create-stage-entered");
+          void createTabPanel.offsetWidth;
+          requestAnimationFrame(() => {
+            createTabPanel.classList.add("create-stage-entered");
+          });
+        } else {
+          createTabPanel.classList.add("create-stage-entered");
+        }
+        if (typeof startOutfitOrbitLoop === "function") startOutfitOrbitLoop();
+      }
+
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.classList.toggle("hidden", p.id !== tabId);
+        });
+        document.querySelectorAll(".js-nav-btn").forEach((btn) => {
+          const active = btn.dataset.tab === tabId;
+          btn.classList.toggle("is-active", active);
+          if (active) {
+            const idx = Number(btn.dataset.index || 0);
+            tabIndicator.style.transform = `translateX(${idx * 100}%)`;
+          }
+        });
+        document.getElementById("screen-render").classList.add("hidden");
+        document.getElementById("screen-player").classList.add("hidden");
+        const prof = document.getElementById("screen-profile");
+        if (prof) prof.classList.remove("open");
+        if (tabId === "tab-create") {
+          setStatusBarLight(true);
+          if (!createTabPanel.classList.contains("is-draft-open")) {
+            openCreateHeroStage(true);
+          } else if (typeof startOutfitOrbitLoop === "function") {
+            startOutfitOrbitLoop();
+          }
+        } else {
+          setStatusBarLight(false);
+        }
+        if (tabId === "tab-diary") {
+          if (typeof playDiaryEntrance === "function") playDiaryEntrance();
+        } else if (typeof diaryLoadTimer !== "undefined" && diaryLoadTimer) {
+          clearTimeout(diaryLoadTimer);
+          diaryLoadTimer = null;
+        }
+        if (window.CharacterAtelier) {
+          if (tabId === "tab-character") {
+            window.CharacterAtelier.onTabEnter();
+          } else {
+            window.CharacterAtelier.onTabLeave();
+          }
+        }
+      }
+
+      function setStatusBarLight(isLight) {
+        const t = document.getElementById("status-time");
+        const ic = document.getElementById("status-icons");
+        t.classList.toggle("text-white", isLight);
+        t.classList.toggle("text-[#111318]", !isLight);
+        ic.classList.toggle("text-white", isLight);
+        ic.classList.toggle("text-[#111318]", !isLight);
+      }
+
+      document.querySelectorAll(".js-nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const label = btn.querySelector(".js-tab-label")?.textContent?.trim() || "";
+          triggerHaptic("L1", `切换悬浮 Tab：${label}`);
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      // --- Render Helpers ---
+      function getAvatarOptionsList() {
+        const up = state.userProfile;
+        const list = [...up.avatarOptions];
+        if (up.customPhotoUrl) {
+          list.unshift({ id: "custom", kind: "photo", src: up.customPhotoUrl, label: "我" });
+        }
+        return list;
+      }
+
+      function getActiveUserAvatarOption() {
+        const list = getAvatarOptionsList();
+        return list.find((it) => it.id === state.userProfile.selectedAvatarId) || list[0];
+      }
+
+      function renderUserAvatarInner(opt, textSizeCls) {
+        if (opt.kind === "photo") {
+          return `<img src="${opt.src}" alt="用户头像" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><span class="hidden w-full h-full items-center justify-center avatar-orb-silver ${textSizeCls}">${opt.label}</span>`;
+        }
+        return `<span class="w-full h-full flex items-center justify-center ${opt.cls} ${textSizeCls}">${opt.label}</span>`;
+      }
+
+      function syncUserAvatarUI() {
+        const opt = getActiveUserAvatarOption();
+        const orbBtn = document.getElementById("profile-orb-btn");
+        const pageAvatar = document.getElementById("profile-page-avatar");
+        const rowAvatar = document.getElementById("profile-row-avatar");
+        const accountMeta = document.getElementById("profile-account-meta");
+
+        if (orbBtn) {
+          orbBtn.classList.remove("overflow-hidden");
+          orbBtn.classList.add("overflow-hidden");
+          orbBtn.innerHTML = renderUserAvatarInner(opt, "text-[16px] font-bold");
+        }
+        if (pageAvatar) {
+          pageAvatar.innerHTML = renderUserAvatarInner(opt, "text-[34px] font-bold");
+        }
+        if (rowAvatar) {
+          rowAvatar.innerHTML = renderUserAvatarInner(opt, "text-[12px] font-bold");
+        }
+        if (accountMeta) {
+          const charCount = Object.keys(state.characters).length;
+          accountMeta.textContent = `个人主理人 · ${charCount} 位角色`;
+        }
+      }
+
+      function renderAvatarMarkup(ch, sizeCls) {
+        const tone = ch.avatarCls || "bg-[#D9EEFF] text-[#0D1520]";
+        if (ch.hasAvatarImg) {
+          return `<img src="./linxiaoxia.jpg" alt="${ch.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><span class="hidden w-full h-full items-center justify-center ${tone} font-bold ${sizeCls}">${ch.shortChar}</span>`;
+        }
+        return `<span class="w-full h-full flex items-center justify-center ${tone} font-bold ${sizeCls}">${ch.shortChar}</span>`;
+      }
+
+      let orbitalSlots = [];
+      let orbitalStartTs = null;
+      let orbitalRafId = null;
+
+      function easeOutBackSoft(t) {
+        const c1 = 1.1;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function layoutOrbitalDial(currentAngle) {
+        const R = 48;
+        orbitalSlots.forEach((slot) => {
+          const deg = ((slot.baseAngle + currentAngle) % 360 + 540) % 360 - 180;
+          const absDeg = Math.abs(deg);
+          if (absDeg > 68) {
+            slot.el.style.opacity = "0";
+            return;
+          }
+          const rad = (deg * Math.PI) / 180;
+          const dx = R * (1 - Math.cos(rad));
+          const dy = R * Math.sin(rad);
+          const blurPx = absDeg < 2 ? 0 : Math.min(3.4, ((absDeg - 2) / 28) * 2.2);
+          const scale = Math.max(0.84, 1 - (absDeg / 30) * 0.08);
+          const opacity = Math.max(0.18, 1 - (absDeg / 30) * 0.28);
+          slot.el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+          slot.el.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+          slot.el.style.opacity = opacity.toFixed(3);
+          slot.el.style.zIndex = absDeg < 15 ? "3" : "1";
+        });
+      }
+
+      function tickOrbitalDial(ts) {
+        if (orbitalStartTs === null) orbitalStartTs = ts;
+        const elapsed = ts - orbitalStartTs;
+        const stepMs = 1850;
+        const holdMs = 1250;
+        const moveMs = stepMs - holdMs;
+        const stepIdx = Math.floor(elapsed / stepMs);
+        const within = elapsed % stepMs;
+        let progress = 0;
+        if (within > holdMs) {
+          progress = easeOutBackSoft((within - holdMs) / moveMs);
+        }
+        const angle = -((stepIdx + progress) * 30);
+        layoutOrbitalDial(angle);
+        orbitalRafId = requestAnimationFrame(tickOrbitalDial);
+      }
+
+      function renderCharReel() {
+        const win = document.getElementById("char-reel-window");
+        if (!win) return;
+        const all = Object.values(state.characters);
+        const activeIdx = Math.max(0, all.findIndex((c) => c.id === state.activeCharId));
+        const ordered = [
+          all[activeIdx],
+          all[(activeIdx + 1) % all.length],
+          all[(activeIdx + 2) % all.length],
+        ];
+        win.innerHTML = "";
+        orbitalSlots = [];
+        for (let i = 0; i < 12; i++) {
+          const ch = ordered[i % ordered.length];
+          const el = document.createElement("span");
+          el.className = "char-reel-avatar";
+          el.innerHTML = renderAvatarMarkup(ch, "text-[10.5px]");
+          win.appendChild(el);
+          orbitalSlots.push({ el, baseAngle: i * 30 });
+        }
+        orbitalStartTs = performance.now();
+        layoutOrbitalDial(0);
+        if (!orbitalRafId) {
+          orbitalRafId = requestAnimationFrame(tickOrbitalDial);
+        }
+      }
+
+      function buildArchiveCardElement(c, animateIn = false) {
+        state.archiveCardsMap[c.type] = c;
+        const card = document.createElement("button");
+        card.className = `tactile archive-card${animateIn ? " blur-in" : ""}`;
+        card.innerHTML = `
+          <div class="archive-card-media">
+            <img src="${c.img}" alt="${c.title}" onerror="this.style.display='none'" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent pointer-events-none"></div>
+            <span class="num-font absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10.5px] font-semibold shadow-sm backdrop-blur-sm ${c.badgeCls}">${c.badge}</span>
+          </div>
+          <div class="p-3 space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-[22px] h-[22px] rounded-full ${c.iconBg} flex items-center justify-center shrink-0">${c.iconSvg}</span>
+              <span class="text-[13.5px] font-bold text-[#111318] truncate">${c.title}</span>
+            </div>
+            <div class="text-[11.5px] text-[#6B7280] leading-snug line-clamp-2 min-h-[32px]">${c.sub}</div>
+          </div>
+        `;
+        card.addEventListener("click", () => {
+          triggerHaptic("L2", `打开档案详情弹窗 · ${c.title}`);
+          openArchiveModal(c.type);
+        });
+        return card;
+      }
+
+      function buildExtraArchiveBatch(batchIdx, ch) {
+        const roomIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+        const voiceIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+        const starIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.4 9.3l6-.9L12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
+
+        if (batchIdx === 0) {
+          return [
+            {
+              type: "room",
+              img: "./assets/mood_desk.png",
+              imgRight: "./assets/wardrobe_mug.png",
+              badge: "2 个机位",
+              badgeCls: "bg-[#E8F4FF]/95 text-[#1E74D2]",
+              iconBg: "bg-[#E8F4FF] text-[#1E74D2]",
+              iconSvg: roomIcon,
+              eyebrow: `${ch.name}的常驻空间`,
+              title: "常驻房间 · 卧室书桌",
+              sub: "原木书桌与客厅米色布艺沙发，延续同一套自然光影与环境底噪",
+              pill: "视觉空间锚点 · 已锁定",
+              metrics: [
+                { val: "2 个", lbl: "常驻机位" },
+                { val: "暖黄台灯", lbl: "主光源" },
+                { val: "键盘底噪", lbl: "默认音场" },
+              ],
+              checklist: [
+                "卧室书桌一角：显示器、素描本、绿萝与暖黄台灯",
+                "客厅米色软沙发：深绿针织抱枕与窗外城市虚化",
+                "跨日一致：所有 POV 镜头均从以上两处实景取景",
+              ],
+              ctaLabel: "用这个机位开拍",
+            },
+            {
+              type: "persona",
+              img: "./assets/wardrobe_mug.png",
+              imgRight: "./assets/mood_rain.png",
+              badge: "3 条口癖",
+              badgeCls: "bg-white/90 text-[#111318]",
+              iconBg: "bg-[#EFF3F8] text-[#4B5563]",
+              iconSvg: voiceIcon,
+              eyebrow: `${ch.name}的人格表达偏好`,
+              title: "性格与口癖锚点",
+              sub: "内耗但会自我开解，常说「讲真」「怎么说呢」「算了先这样吧」",
+              pill: "口语真人感 · Raw Casual",
+              metrics: [
+                { val: "3 条", lbl: "高频口癖" },
+                { val: "自然松弛", lbl: "语速基线" },
+                { val: "0 鸡汤", lbl: "表达禁区" },
+              ],
+              checklist: [
+                "高频口癖自动穿插：[breath] 讲真 / 怎么说呢 / 算了先这样吧",
+                "偏好话题：工作吐槽后的自我治愈、宠物蠢事、小物件开箱",
+                "规避内容：刻意播音腔、空洞说教鸡汤与夸张网络热梗",
+              ],
+              ctaLabel: "按此口癖写台词",
+            },
+          ];
+        }
+
+        if (batchIdx === 1) {
+          return [
+            {
+              type: "milestone",
+              img: "./assets/pet_cat_2.png",
+              imgRight: "./assets/mood_desk.png",
+              badge: "Day 1",
+              badgeCls: "bg-[#E6F7F2]/95 text-[#127A62]",
+              iconBg: "bg-[#E6F7F2] text-[#127A62]",
+              iconSvg: starIcon,
+              eyebrow: `${ch.name}的成长里程碑`,
+              title: "搬家开拍里程碑",
+              sub: `Day 1 在${ch.city}老小区房间架起手机，${ch.petName}躲在床底不肯出来`,
+              pill: `累计成长 · ${state.dayIndex} 天`,
+              metrics: [
+                { val: "Day 1", lbl: "起始日期" },
+                { val: "2 条", lbl: "核心里程碑" },
+                { val: `${ch.city}`, lbl: "常驻城市" },
+              ],
+              checklist: [
+                `Day 1 · 搬进${ch.city}老小区带小阳台的房间正式开拍`,
+                `Day 7 · 独立完成首个咖啡馆视觉单并给${ch.petName}加餐`,
+                "所有高光事件永久写入 Episodic Memory 不被滑动窗口覆写",
+              ],
+              ctaLabel: "翻开今日新篇章",
+            },
+            {
+              type: "archive_cap_1",
+              img: "./assets/mood_rain.png",
+              imgRight: "./assets/wardrobe_knit.png",
+              badge: "Day 5",
+              badgeCls: "bg-white/90 text-[#111318]",
+              iconBg: "bg-[#E8F4FF] text-[#1E74D2]",
+              iconSvg: starIcon,
+              eyebrow: "往期记忆切片",
+              title: "雨夜热美式记忆胶囊",
+              sub: "阴雨天用蓝点陶瓷杯冲了一杯热美式，对着前置镜头吐槽到深夜",
+              pill: "连续性记忆归档",
+              metrics: [
+                { val: "Day 5", lbl: "记录日期" },
+                { val: "3 镜", lbl: "成片分镜" },
+                { val: "已写入", lbl: "账本状态" },
+              ],
+              checklist: [
+                "穿搭记录：洗水灰卫衣 + 手捏蓝点陶瓷杯",
+                "情绪基线：轻微疲惫但因为热咖啡重新恢复松弛",
+                "可随时作为回忆彩蛋被 AI 导演在类似雨天重新提及",
+              ],
+              ctaLabel: "带入今天续写",
+            },
+          ];
+        }
+
+        const imgs = [
+          ["./assets/wardrobe_knit.png", "./assets/pet_cat_1.png"],
+          ["./assets/mood_desk.png", "./assets/mood_rain.png"],
+          ["./assets/wardrobe_mug.png", "./assets/pet_cat_2.png"],
+        ];
+        const pair = imgs[batchIdx % imgs.length];
+        const dayNum = Math.max(1, state.dayIndex - batchIdx * 2);
+        return [
+          {
+            type: `archive_hist_${batchIdx}_a`,
+            img: pair[0],
+            imgRight: pair[1],
+            badge: `Day ${dayNum}`,
+            badgeCls: "bg-white/90 text-[#111318]",
+            iconBg: "bg-[#EFF3F8] text-[#4B5563]",
+            iconSvg: starIcon,
+            eyebrow: `往期档案切片 · 第 ${batchIdx + 1} 批`,
+            title: `${ch.city}日常片段 #${batchIdx}`,
+            sub: `第 ${dayNum} 天留存的生活细节与房间光影记录，支持无限向左翻阅`,
+            pill: `已归档至 Continuity Log`,
+            metrics: [
+              { val: `Day ${dayNum}`, lbl: "存档天数" },
+              { val: ch.voice, lbl: "同步声线" },
+              { val: "100%", lbl: "记忆完整" },
+            ],
+            checklist: [
+              `第 ${dayNum} 天视觉光影与房间陈设已入库`,
+              `与${ch.petName}及常驻衣橱件数保持连贯`,
+              "支持继续向后懒加载更多往期日常档案",
+            ],
+            ctaLabel: "基于此片段拍一条",
+          },
+          {
+            type: `archive_hist_${batchIdx}_b`,
+            img: pair[1],
+            imgRight: pair[0],
+            badge: "记忆胶囊",
+            badgeCls: "bg-[#E8F4FF]/95 text-[#1E74D2]",
+            iconBg: "bg-[#E8F4FF] text-[#1E74D2]",
+            iconSvg: roomIcon,
+            eyebrow: `连续性档案库 · #${batchIdx + 1}`,
+            title: `${ch.name}的生活素材库`,
+            sub: `沉淀日常对话、穿搭偏好与微小仪式感，AI 导演可随时调用`,
+            pill: "持续懒加载扩展",
+            metrics: [
+              { val: `${batchIdx + 3} 组`, lbl: "已载入档案" },
+              { val: ch.weather, lbl: "环境基准" },
+              { val: "9:16", lbl: "出片规格" },
+            ],
+            checklist: [
+              "每次 Commit 后自动沉淀新的生活档案卡片",
+              "无须「查看全部」，横向滑动即可浏览全历史",
+              "所有档案均支持点击展开递进式详情弹窗",
+            ],
+            ctaLabel: "去拍今日 Vlog",
+          },
+        ];
+      }
+
+      function renderArchiveCards(ch) {
+        const rail = document.getElementById("archive-cards-rail");
+        if (!rail) return;
+        const selectedNames = state.wardrobe.filter((w) => state.selectedOutfits.has(w.id)).map((w) => w.name);
+        state.archiveLoadedBatches = 0;
+        state.archiveLoading = false;
+        state.archiveCardsMap = {};
+
+        const initialCards = [
+          {
+            type: "pet",
+            img: "./assets/pet_cat_1.png",
+            badge: ch.petBadge,
+            badgeCls: ch.petBadgeTone === "amber" ? "bg-[#FEF3E6]/95 text-[#B86A1B]" : "bg-[#E8F4FF]/95 text-[#1E74D2]",
+            iconBg: "bg-[#FEF3E6] text-[#C97A2B]",
+            iconSvg: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="7" cy="9" r="1.8" fill="currentColor"/><circle cx="12" cy="6.5" r="1.8" fill="currentColor"/><circle cx="17" cy="9" r="1.8" fill="currentColor"/><path d="M8.5 15.5c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1.2 2.5-3.5 2.5s-3.5-1.1-3.5-2.5Z" fill="currentColor"/></svg>`,
+            title: `${ch.petName} · ${ch.petBreed}`,
+            sub: ch.petDetailDesc,
+          },
+          {
+            type: "wardrobe",
+            img: "./assets/wardrobe_knit.png",
+            badge: `已选 ${selectedNames.length}`,
+            badgeCls: "bg-[#E8F4FF]/95 text-[#1E74D2]",
+            iconBg: "bg-[#E8F4FF] text-[#1E74D2]",
+            iconSvg: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M8 4l4 2 4-2 4 3-2 4-2-1v9H8v-9l-2 1-2-4 4-3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+            title: "衣橱与常驻物件",
+            sub: selectedNames.length ? selectedNames.join(" · ") : "轻点选择今日出镜单品",
+          },
+          {
+            type: "mood",
+            img: "./assets/mood_desk.png",
+            badge: `声线 ${ch.voice}`,
+            badgeCls: "bg-white/90 text-[#111318]",
+            iconBg: "bg-[#EFF3F8] text-[#4B5563]",
+            iconSvg: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 4v16M8 8v8M16 7v10M4 11v2M20 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+            title: "情绪与声线基线",
+            sub: `${ch.city} ${ch.weather} · ${ch.mood}`,
+          },
+        ];
+
+        rail.innerHTML = "";
+        initialCards.forEach((c) => rail.appendChild(buildArchiveCardElement(c, false)));
+        rail.scrollLeft = 0;
+
+        if (!rail.dataset.lazyBound) {
+          rail.dataset.lazyBound = "1";
+          rail.addEventListener("scroll", () => {
+            if (state.archiveLoading) return;
+            if (rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 52) {
+              state.archiveLoading = true;
+              const skel = document.createElement("div");
+              skel.className = "archive-card";
+              skel.innerHTML = `
+                <div class="archive-card-media skeleton-line rounded-none"></div>
+                <div class="p-3 space-y-2">
+                  <div class="h-3.5 w-[72%] skeleton-line"></div>
+                  <div class="h-2.5 w-[90%] skeleton-line"></div>
+                  <div class="h-2.5 w-[60%] skeleton-line"></div>
+                </div>
+              `;
+              rail.appendChild(skel);
+
+              setTimeout(() => {
+                const currCh = state.characters[state.activeCharId];
+                const keepLeft = rail.scrollLeft;
+                skel.remove();
+                const batch = buildExtraArchiveBatch(state.archiveLoadedBatches, currCh);
+                state.archiveLoadedBatches += 1;
+                batch.forEach((item) => rail.appendChild(buildArchiveCardElement(item, true)));
+                rail.scrollLeft = keepLeft;
+                state.archiveLoading = false;
+                triggerHaptic("L1", `懒加载更多档案（第 ${state.archiveLoadedBatches} 批）`);
+              }, 420);
+            }
+          });
+        }
+      }
+
+      function maybeLazyLoadMoreLoops() {
+        const len = state.loops.length;
+        if (state.loopsLoading || state.loopDeckIndex < len - 2) return;
+        state.loopsLoading = true;
+        const lazyPill = document.getElementById("loops-lazy-pill");
+        if (lazyPill) {
+          lazyPill.textContent = "正在加载更早线索…";
+          lazyPill.className = "text-[11px] font-semibold text-[#1E74D2] transition-colors";
+        }
+
+        setTimeout(() => {
+          let nextLoop;
+          if (state.extraLoopCursor < state.extraLoopsPool.length) {
+            nextLoop = state.extraLoopsPool[state.extraLoopCursor];
+          } else {
+            const extraIdx = state.extraLoopCursor - state.extraLoopsPool.length + 1;
+            nextLoop = {
+              id: `hist_loop_${extraIdx}`,
+              day: Math.max(1, 1 - extraIdx),
+              status: "resolved",
+              title: `早期生活碎片 #${extraIdx}`,
+              desc: "已归档的早期跨日线索记录，可随时翻阅",
+              tag: "已归档",
+              pillCls: "bg-[#EFF3F8] text-[#4B5563]",
+              history: [
+                `历史记录 #${extraIdx} · 角色初始化阶段的早期生活碎片`,
+                "已同步至 Continuity Log 历史线索库",
+              ],
+            };
+          }
+          state.extraLoopCursor += 1;
+          state.loops.push(nextLoop);
+          state.loopsLoading = false;
+          renderLoopsDeck();
+          if (lazyPill) {
+            lazyPill.textContent = "左右滑动翻阅";
+            lazyPill.className = "text-[11px] font-medium text-[#9CA3AF] transition-colors";
+          }
+          triggerHaptic("L1", `已懒加载更早线索：${nextLoop.title}`);
+        }, 380);
+      }
+
+      function renderLoopsDeck() {
+        const deckEl = document.getElementById("studio-loops-list");
+        const dotsEl = document.getElementById("loops-deck-dots");
+        if (!deckEl || !dotsEl) return;
+
+        const sortedLoops = [...state.loops].sort((a, b) => b.day - a.day);
+        const len = sortedLoops.length;
+        state.loopDeckIndex = ((state.loopDeckIndex % len) + len) % len;
+
+        deckEl.innerHTML = "";
+        let frontCardEl = null;
+        let back1CardEl = null;
+
+        sortedLoops.forEach((lp, idx) => {
+          const offset = (idx - state.loopDeckIndex + len) % len;
+          const card = document.createElement("div");
+
+          if (offset === 0) {
+            card.className = "loop-deck-card slot-front px-4 py-4 flex flex-col items-center justify-between text-center";
+            card.style.transform = "translate3d(0px, 0px, 0) rotate(0deg) scale(1)";
+
+            const iconBg = lp.status === "today"
+              ? "bg-[#E8F4FF] text-[#1E74D2]"
+              : lp.status === "resolved"
+                ? "bg-[#E6F7F2] text-[#127A62]"
+                : "bg-[#EFF3F8] text-[#4B5563]";
+            const badgeColor = lp.status === "resolved" ? "bg-[#127A62]" : "bg-[#2B8FFF]";
+            const iconSvg = lp.status === "resolved"
+              ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+              : lp.id === "lamp"
+                ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+                : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+
+            card.innerHTML = `
+              <div class="relative mt-0.5">
+                <div class="w-[46px] h-[46px] rounded-full ${iconBg} flex items-center justify-center">
+                  ${iconSvg}
+                </div>
+                <span class="absolute -bottom-0.5 -right-0.5 w-[18px] h-[18px] rounded-full ${badgeColor} text-white border-2 border-white flex items-center justify-center">
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <div class="space-y-1 w-full">
+                <div class="num-font text-[10.5px] font-semibold text-[#6B7280]">Day ${lp.day} · ${lp.tag}</div>
+                <div class="text-[15px] font-bold text-[#111318] leading-tight truncate">${lp.title}</div>
+                <div class="text-[11.5px] text-[#6B7280] truncate">${lp.desc}</div>
+              </div>
+              <button class="tactile js-deck-cta px-5 h-[34px] rounded-full bg-[#14161B] text-white text-[12px] font-semibold shadow-sm">
+                查看进展
+              </button>
+            `;
+
+            card.querySelector(".js-deck-cta").addEventListener("click", (e) => {
+              e.stopPropagation();
+              triggerHaptic("L2", `打开线索详情 · ${lp.title}`);
+              openLoopsSheet(lp.id);
+            });
+            frontCardEl = card;
+
+            let startX = 0;
+            let dx = 0;
+            let dragging = false;
+            let moved = false;
+
+            card.addEventListener("pointerdown", (e) => {
+              if (e.target.closest(".js-deck-cta")) return;
+              startX = e.clientX;
+              dx = 0;
+              dragging = true;
+              moved = false;
+              card.classList.add("is-dragging");
+              if (back1CardEl) back1CardEl.classList.add("is-dragging");
+              card.setPointerCapture(e.pointerId);
+            });
+
+            card.addEventListener("pointermove", (e) => {
+              if (!dragging) return;
+              dx = e.clientX - startX;
+              if (Math.abs(dx) > 6) moved = true;
+              if (!moved) return;
+              const tilt = dx * 0.055;
+              const lift = Math.abs(dx) * 0.08;
+              card.style.transform = `translate3d(${dx}px, ${lift}px, 0) rotate(${tilt}deg)`;
+              if (back1CardEl) {
+                const ratio = Math.min(1, Math.abs(dx) / 140);
+                const bx = 44 * (1 - ratio);
+                const by = 8 * (1 - ratio);
+                const brot = 6.5 * (1 - ratio);
+                const bscale = 0.93 + 0.07 * ratio;
+                back1CardEl.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) rotate(${brot.toFixed(2)}deg) scale(${bscale.toFixed(3)})`;
+              }
+            });
+
+            const finishDrag = () => {
+              if (!dragging) return;
+              dragging = false;
+              card.classList.remove("is-dragging");
+              if (back1CardEl) back1CardEl.classList.remove("is-dragging");
+              if (!moved) {
+                triggerHaptic("L2", `打开线索详情 · ${lp.title}`);
+                openLoopsSheet(lp.id);
+                return;
+              }
+              if (Math.abs(dx) > 46) {
+                state.loopDeckIndex = dx < 0
+                  ? (state.loopDeckIndex + 1) % len
+                  : (state.loopDeckIndex - 1 + len) % len;
+                triggerHaptic("L1", "滑动切换待续线索叠卡");
+                renderLoopsDeck();
+                maybeLazyLoadMoreLoops();
+              } else {
+                card.style.transform = "translate3d(0px, 0px, 0) rotate(0deg) scale(1)";
+                if (back1CardEl) {
+                  back1CardEl.style.transform = "translate3d(44px, 8px, 0) rotate(6.5deg) scale(0.93)";
+                }
+              }
+            };
+            card.addEventListener("pointerup", finishDrag);
+            card.addEventListener("pointercancel", finishDrag);
+          } else if (offset === 1) {
+            card.className = "loop-deck-card slot-back-1";
+            card.style.transform = "translate3d(44px, 8px, 0) rotate(6.5deg) scale(0.93)";
+            card.innerHTML = `
+              <div class="deck-edge-label">
+                <span class="num-font">Day ${lp.day}</span>
+                <span class="opacity-50">·</span>
+                <span>${lp.tag}</span>
+              </div>
+            `;
+            card.addEventListener("click", () => {
+              state.loopDeckIndex = idx;
+              triggerHaptic("L1", `切换线索卡：${lp.title}`);
+              renderLoopsDeck();
+              maybeLazyLoadMoreLoops();
+            });
+            back1CardEl = card;
+          } else {
+            card.className = "loop-deck-card slot-back-2";
+            card.style.transform = "translate3d(70px, 16px, 0) rotate(12deg) scale(0.86)";
+            card.innerHTML = `
+              <div class="deck-edge-label">
+                <span class="num-font">Day ${lp.day}</span>
+                <span class="opacity-50">·</span>
+                <span>${lp.tag}</span>
+              </div>
+            `;
+            card.addEventListener("click", () => {
+              state.loopDeckIndex = idx;
+              triggerHaptic("L1", `切换线索卡：${lp.title}`);
+              renderLoopsDeck();
+              maybeLazyLoadMoreLoops();
+            });
+          }
+
+          deckEl.appendChild(card);
+        });
+
+        const maxDots = 5;
+        const startDot = Math.max(0, Math.min(state.loopDeckIndex - 2, len - maxDots));
+        const endDot = Math.min(len, startDot + maxDots);
+        let dotsHtml = "";
+        for (let i = startDot; i < endDot; i++) {
+          const active = i === state.loopDeckIndex;
+          dotsHtml += `<button data-deck-dot="${i}" class="tactile h-[6px] rounded-full transition-all duration-300 ${active ? "w-5 bg-[#14161B]" : "w-[6px] bg-[#CBD5E1]"}" aria-label="查看 Day ${sortedLoops[i].day} 线索"></button>`;
+        }
+        if (len > 3) {
+          dotsHtml += `<span class="num-font ml-1.5 text-[10.5px] font-semibold text-[#6B7280]">${state.loopDeckIndex + 1}/${len}</span>`;
+        }
+        dotsEl.innerHTML = dotsHtml;
+        dotsEl.querySelectorAll("[data-deck-dot]").forEach((dot) => {
+          dot.addEventListener("click", () => {
+            state.loopDeckIndex = Number(dot.dataset.deckDot);
+            triggerHaptic("L1", "切换待续线索卡");
+            renderLoopsDeck();
+            maybeLazyLoadMoreLoops();
+          });
+        });
+      }
+
+      function renderStudio() {
+        const ch = state.characters[state.activeCharId];
+        document.getElementById("ambient-mist").style.background = ch.mist;
+        document.getElementById("studio-subtitle").textContent = `${ch.name} · ${ch.city} ${ch.weather} · ${ch.job}`;
+        document.getElementById("studio-meta-pill").textContent = ch.statusShort;
+        renderCharReel();
+
+        document.querySelectorAll(".js-char-name").forEach((el) => { el.textContent = ch.name; });
+        document.getElementById("diary-subtitle").textContent = `${ch.name}的连载`;
+        document.getElementById("auto-proposal-text").innerHTML = `${ch.name}将自动结合今天 <b>${ch.city} ${ch.weather} ${ch.weatherFull}</b>、<b>${ch.petName}近况</b> 与进行中的 <b>待续生活线索</b>，主动发起今天的自拍吐槽。`;
+
+        renderArchiveCards(ch);
+        document.getElementById("studio-sync-footer").textContent = `连续性记忆引擎已同步 · v${state.diaryVersion}`;
+
+        renderLoopsDeck();
+      }
+
+      // --- Tab 2 Mode Helpers ---
+      const modeThumb = document.getElementById("mode-thumb");
+      const modeManual = document.getElementById("mode-manual");
+      const modeAuto = document.getElementById("mode-auto");
+
+      function setCreateMode(mode) {
+        state.mode = mode;
+        const isManual = mode === "manual";
+        modeThumb.classList.toggle("right", !isManual);
+        modeManual.classList.toggle("font-semibold", isManual);
+        modeManual.classList.toggle("text-[#111318]", isManual);
+        modeManual.classList.toggle("text-[#6B7280]", !isManual);
+        modeAuto.classList.toggle("font-semibold", !isManual);
+        modeAuto.classList.toggle("text-[#111318]", !isManual);
+        modeAuto.classList.toggle("text-[#6B7280]", isManual);
+        document.getElementById("manual-input-area").classList.toggle("hidden", !isManual);
+        document.getElementById("auto-input-area").classList.toggle("hidden", isManual);
+      }
+
+      modeManual.addEventListener("click", () => {
+        setCreateMode("manual");
+        triggerHaptic("L1", "切换为：写一句");
+      });
+      modeAuto.addEventListener("click", () => {
+        setCreateMode("auto");
+        triggerHaptic("L1", "切换为：AI 提案");
+      });
+
+      // Home Primary Pill CTAs
+      document.getElementById("go-create-cta").addEventListener("click", () => {
+        triggerHaptic("L2", "淡蓝主胶囊 CTA：进入今日拍摄");
+        createTabPanel.classList.remove("is-draft-open");
+        setCreateMode("manual");
+        switchTab("tab-create");
+      });
+      document.getElementById("go-auto-cta").addEventListener("click", () => {
+        triggerHaptic("L2", "黑曜石胶囊 CTA：进入 AI 提案");
+        createTabPanel.classList.remove("is-draft-open");
+        setCreateMode("auto");
+        switchTab("tab-create");
+      });
+
+      // Home Top Bar & Overview Actions -> P8 Profile Screen, Floating Sheets & Layered Archive Modal
+      document.getElementById("profile-orb-btn").addEventListener("click", () => {
+        triggerHaptic("L2", "进入个人中心全屏页");
+        openProfileScreen();
+      });
+      document.getElementById("char-switcher-pill").addEventListener("click", () => {
+        triggerHaptic("L2", "打开角色切换抽屉");
+        openCharSwitcherSheet();
+      });
+      document.getElementById("hero-status-pill").addEventListener("click", () => {
+        triggerHaptic("L2", "查看今日情绪与声线详情");
+        openArchiveModal("mood");
+      });
+
+      // --- Floating Morphing Nested Bottom Sheet & Near-Fullscreen Archive Modal ---
+      const sheet = document.getElementById("floating-sheet");
+      const backdrop = document.getElementById("sheet-backdrop");
+      const viewport = document.getElementById("phone-viewport");
+      const sheetBody = document.getElementById("sheet-body");
+      const sheetBack = document.getElementById("sheet-back-btn");
+
+      const archiveModal = document.getElementById("archive-modal");
+      const archiveModalBackdrop = document.getElementById("archive-modal-backdrop");
+      const archiveModalScroll = document.getElementById("archive-modal-scroll");
+      const archiveModalFooter = document.getElementById("archive-modal-footer");
+
+      function closeArchiveModal(silent = false) {
+        if (!archiveModal.classList.contains("open")) return;
+        if (!silent) triggerHaptic("L2", "关闭近全屏档案弹窗");
+        archiveModalBackdrop.classList.remove("open");
+        archiveModal.classList.remove("open");
+        if (!sheet.classList.contains("open")) {
+          viewport.classList.remove("sheet-open");
+        }
+      }
+      archiveModalBackdrop.addEventListener("click", () => closeArchiveModal(false));
+      document.getElementById("archive-modal-close").addEventListener("click", () => closeArchiveModal(false));
+
+      function showSheet() {
+        closeArchiveModal(true);
+        viewport.classList.add("sheet-open");
+        backdrop.classList.add("open");
+        sheet.classList.add("open");
+      }
+      function hideSheet(silent = false) {
+        if (!silent) triggerHaptic("L2", "收起悬浮抽屉");
+        backdrop.classList.remove("open");
+        sheet.classList.remove("open");
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        if (!archiveModal.classList.contains("open")) {
+          viewport.classList.remove("sheet-open");
+        }
+      }
+      backdrop.addEventListener("click", () => hideSheet(false));
+      document.getElementById("sheet-close-btn").addEventListener("click", () => hideSheet(false));
+
+      // P8 Full-Screen Profile Screen (Triggered by Top-Left Avatar Orb)
+      const profileScreen = document.getElementById("screen-profile");
+      function openProfileScreen() {
+        hideSheet(true);
+        closeArchiveModal(true);
+        syncUserAvatarUI();
+        setStatusBarLight(false);
+        if (profileScreen) {
+          profileScreen.scrollTop = 0;
+          profileScreen.classList.add("open");
+        }
+      }
+      function closeProfileScreen(silent = false) {
+        if (!silent) triggerHaptic("L1", "返回主页");
+        if (profileScreen) profileScreen.classList.remove("open");
+      }
+
+      document.getElementById("profile-back-btn").addEventListener("click", () => closeProfileScreen(false));
+      document.getElementById("profile-avatar-trigger").addEventListener("click", () => {
+        triggerHaptic("L2", "打开编辑头像放大轮盘");
+        openEditAvatarSheet();
+      });
+      document.getElementById("profile-tier-pill").addEventListener("click", () => {
+        triggerHaptic("L1", "查看创作者等级");
+        showToast("当前等级：标准创作者");
+      });
+      document.getElementById("profile-pro-banner").addEventListener("click", () => {
+        triggerHaptic("L2", "查看 10s 真实声纹克隆预告");
+        showToast("10s 声纹克隆将在二期开放体验");
+      });
+      document.getElementById("profile-account-row").addEventListener("click", () => {
+        triggerHaptic("L2", "进入主理人角色切换");
+        openCharSwitcherSheet();
+      });
+      document.getElementById("profile-hatch-row").addEventListener("click", () => {
+        triggerHaptic("L2", "进入全屏角色孵化流程");
+        closeProfileScreen(true);
+        if (window.CharacterAtelier) {
+          window.CharacterAtelier.openHatchFlow();
+        } else {
+          openCreateCharSheet(true);
+        }
+      });
+      document.getElementById("profile-referral-row").addEventListener("click", () => {
+        triggerHaptic("L1", "查看邀请码与创作者权益");
+        showToast("专属邀请码：VLOG-2026 已复制");
+      });
+      document.querySelectorAll(".js-profile-setting").forEach((row) => {
+        row.addEventListener("click", () => {
+          const title = row.dataset.setting || "设置项";
+          triggerHaptic("L1", `查看设置：${title}`);
+          showToast(`${title}已开启保护`);
+        });
+      });
+
+      // Sheet 0b: Edit Avatar Full-Bleed Smooth Carousel Sheet (Triggered from P8 Profile Avatar)
+      const avatarFileInput = document.getElementById("avatar-file-input");
+      const AVATAR_SLOT_STEP = 70;
+      let avatarSuppressClickUntil = 0;
+
+      function updateAvatarCarouselVisuals(track) {
+        if (!track) return;
+        const slots = track.querySelectorAll(".avatar-slot");
+        const progress = track.scrollLeft / AVATAR_SLOT_STEP;
+        slots.forEach((slot, idx) => {
+          const btn = slot.firstElementChild;
+          if (!btn) return;
+          const u = idx - progress;
+          const absU = Math.abs(u);
+          const t1 = Math.min(1, absU);
+          const ease1 = 0.5 - 0.5 * Math.cos(t1 * Math.PI);
+          const baseScale = 1 - 0.465 * ease1;
+          const scale = absU > 1 ? Math.max(0.47, baseScale - (absU - 1) * 0.045) : baseScale;
+          const pushX = Math.sign(u) * 18 * ease1;
+          const blurPx = absU > 1.35 ? Math.min(2.6, (absU - 1.35) * 2.2) : 0;
+          const opacity = Math.max(0.42, 1 - Math.max(0, absU - 1.2) * 0.22);
+
+          btn.style.transform = `translate3d(${pushX.toFixed(2)}px, 0, 0) scale(${scale.toFixed(4)})`;
+          btn.style.filter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : "none";
+          btn.style.opacity = opacity.toFixed(3);
+          slot.style.zIndex = String(Math.round(20 - absU * 5));
+        });
+      }
+
+      function buildAvatarCarouselTrack(shouldToast = false) {
+        const track = document.getElementById("avatar-carousel-track");
+        if (!track) return;
+        const list = getAvatarOptionsList();
+        const selectedIdx = Math.max(0, list.findIndex((it) => it.id === state.userProfile.selectedAvatarId));
+
+        track.innerHTML = "";
+        list.forEach((opt, idx) => {
+          const slot = document.createElement("div");
+          slot.className = "avatar-slot";
+          const btn = document.createElement("button");
+          btn.className = "avatar-choice";
+          btn.setAttribute("aria-label", `选择头像 ${opt.id}`);
+          btn.innerHTML = renderUserAvatarInner(opt, "text-[36px]");
+          btn.addEventListener("click", () => {
+            if (performance.now() < avatarSuppressClickUntil) return;
+            track.scrollTo({ left: idx * AVATAR_SLOT_STEP, behavior: "smooth" });
+          });
+          slot.appendChild(btn);
+          track.appendChild(slot);
+        });
+
+        track._suppressSettle = !shouldToast;
+        track._lastTickIdx = selectedIdx;
+        track.scrollLeft = selectedIdx * AVATAR_SLOT_STEP;
+        updateAvatarCarouselVisuals(track);
+        requestAnimationFrame(() => {
+          track.scrollLeft = selectedIdx * AVATAR_SLOT_STEP;
+          updateAvatarCarouselVisuals(track);
+          track._suppressSettle = false;
+        });
+      }
+
+      function commitAvatarAtScroll(track) {
+        if (!track || track._suppressSettle) return;
+        const list = getAvatarOptionsList();
+        const idx = Math.max(0, Math.min(list.length - 1, Math.round(track.scrollLeft / AVATAR_SLOT_STEP)));
+        const chosen = list[idx];
+        if (!chosen || chosen.id === state.userProfile.selectedAvatarId) return;
+        state.userProfile.selectedAvatarId = chosen.id;
+        syncUserAvatarUI();
+        showToast("头像已更新");
+      }
+
+      function bindAvatarCarouselEvents(track) {
+        if (!track || track.dataset.bound === "1") return;
+        track.dataset.bound = "1";
+        let rafPending = false;
+        let settleTimer = null;
+        let snapRestoreTimer = null;
+
+        track.addEventListener("scroll", () => {
+          if (!rafPending) {
+            rafPending = true;
+            requestAnimationFrame(() => {
+              rafPending = false;
+              updateAvatarCarouselVisuals(track);
+            });
+          }
+          const list = getAvatarOptionsList();
+          const nearIdx = Math.max(0, Math.min(list.length - 1, Math.round(track.scrollLeft / AVATAR_SLOT_STEP)));
+          if (nearIdx !== track._lastTickIdx) {
+            track._lastTickIdx = nearIdx;
+            if (!track._suppressSettle) triggerHaptic("L1", "滑动切换个人中心头像");
+          }
+          clearTimeout(settleTimer);
+          settleTimer = setTimeout(() => commitAvatarAtScroll(track), 140);
+        }, { passive: true });
+
+        track.addEventListener("scrollend", () => {
+          clearTimeout(settleTimer);
+          commitAvatarAtScroll(track);
+        });
+
+        let pointerId = null;
+        let startX = 0;
+        let startScroll = 0;
+        let isDragging = false;
+        let lastX = 0;
+        let lastTime = 0;
+        let vx = 0;
+
+        track.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "mouse" || e.button !== 0) return;
+          clearTimeout(snapRestoreTimer);
+          pointerId = e.pointerId;
+          startX = e.clientX;
+          startScroll = track.scrollLeft;
+          isDragging = false;
+          lastX = e.clientX;
+          lastTime = performance.now();
+          vx = 0;
+        });
+
+        track.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== pointerId) return;
+          const dx = e.clientX - startX;
+          if (!isDragging && Math.abs(dx) > 4) {
+            isDragging = true;
+            track.classList.add("is-dragging");
+            try { track.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          if (!isDragging) return;
+          const now = performance.now();
+          const dt = Math.max(1, now - lastTime);
+          vx = (e.clientX - lastX) / dt;
+          lastX = e.clientX;
+          lastTime = now;
+          track.scrollLeft = startScroll - dx;
+          updateAvatarCarouselVisuals(track);
+        });
+
+        function finishMouseDrag(e) {
+          if (e.pointerId !== pointerId) return;
+          pointerId = null;
+          if (!isDragging) return;
+          isDragging = false;
+          avatarSuppressClickUntil = performance.now() + 140;
+          try { track.releasePointerCapture(e.pointerId); } catch (_) {}
+          const list = getAvatarOptionsList();
+          const projected = track.scrollLeft - vx * 120;
+          const targetIdx = Math.max(0, Math.min(list.length - 1, Math.round(projected / AVATAR_SLOT_STEP)));
+          track.scrollTo({ left: targetIdx * AVATAR_SLOT_STEP, behavior: "smooth" });
+          clearTimeout(snapRestoreTimer);
+          snapRestoreTimer = setTimeout(() => {
+            track.classList.remove("is-dragging");
+          }, 280);
+        }
+
+        track.addEventListener("pointerup", finishMouseDrag);
+        track.addEventListener("pointercancel", finishMouseDrag);
+
+        track.addEventListener("wheel", (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            track.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+      }
+
+      function openEditAvatarSheet() {
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        sheetBody.innerHTML = `
+          <div class="-mt-7 pb-4 text-center text-[15.5px] font-semibold text-[#111318] pointer-events-none">编辑头像</div>
+          <div class="avatar-carousel-wrap">
+            <div id="avatar-carousel-track" class="avatar-carousel no-scrollbar"></div>
+            <div class="avatar-edge-blur is-left" aria-hidden="true"></div>
+            <div class="avatar-edge-blur is-right" aria-hidden="true"></div>
+          </div>
+          <div class="mt-2 flex justify-center">
+            <span class="inline-flex items-center px-4 py-1.5 rounded-full border border-[#E5E8EE] bg-white text-[14px] font-semibold text-[#111318]">
+              <span class="text-[#8E95A2] mr-0.5">@</span>${state.userProfile.handle.replace(/^@/, "")}
+            </span>
+          </div>
+          <div class="pt-5 pb-1">
+            <button id="edit-avatar-add-photo" class="tactile w-full h-[50px] rounded-full bg-[#EFEFF4] text-[#111318] text-[15px] font-semibold flex items-center justify-center gap-2">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#111318" stroke-width="1.9"/><circle cx="9" cy="10" r="1.6" fill="#111318"/><path d="M4 17l5-5 4 4 3-3 4 4" stroke="#111318" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>从相册添加照片</span>
+            </button>
+          </div>
+        `;
+        const track = document.getElementById("avatar-carousel-track");
+        buildAvatarCarouselTrack(false);
+        bindAvatarCarouselEvents(track);
+
+        document.getElementById("edit-avatar-add-photo").addEventListener("click", () => {
+          triggerHaptic("L2", "打开相册选择头像图片");
+          avatarFileInput.click();
+        });
+        showSheet();
+      }
+
+      avatarFileInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.userProfile.customPhotoUrl = ev.target?.result || null;
+          if (state.userProfile.customPhotoUrl) {
+            state.userProfile.selectedAvatarId = "custom";
+            buildAvatarCarouselTrack(false);
+            syncUserAvatarUI();
+            triggerHaptic("L2", "相册头像上传并应用");
+            showToast("头像已更新");
+          }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+
+      // Sheet 1: Character Switcher
+      function openCharSwitcherSheet() {
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        const chars = Object.values(state.characters);
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1 pb-3">
+            <h3 class="text-[18px] font-bold text-[#111318]">切换主理人</h3>
+            <p class="text-[12px] text-[#6B7280]">每位数字角色拥有独立的记忆账本与环境氛围</p>
+          </div>
+          <div id="sheet-char-list" class="rounded-[18px] bg-[#F4F7FB] divide-y divide-[#E6ECF3] overflow-hidden"></div>
+          <div class="pt-4">
+            <button id="sheet-new-char-btn" class="tactile w-full h-[46px] rounded-full bg-[#EFF3F8] text-[#111318] text-[13.5px] font-semibold">
+              + 孵化新角色
+            </button>
+          </div>
+        `;
+        const list = document.getElementById("sheet-char-list");
+        chars.forEach((ch) => {
+          const isActive = ch.id === state.activeCharId;
+          const btn = document.createElement("button");
+          btn.className = "tactile w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-[#ECF2F8]";
+          btn.innerHTML = `
+            <span class="w-[38px] h-[38px] rounded-full overflow-hidden shrink-0 flex items-center justify-center">
+              ${renderAvatarMarkup(ch, "text-[14px]")}
+            </span>
+            <div class="flex-1 min-w-0">
+              <div class="text-[14px] font-semibold text-[#111318]">${ch.name}</div>
+              <div class="text-[11.5px] text-[#6B7280] truncate">${ch.city} ${ch.weather} · ${ch.job}</div>
+            </div>
+            ${isActive
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[11px] font-semibold">当前</span>`
+              : `<span class="text-[#9CA3AF] text-[14px]">›</span>`}
+          `;
+          btn.addEventListener("click", () => {
+            state.activeCharId = ch.id;
+            triggerHaptic("L1", `切换角色：${ch.name}（氛围雾同步染色）`);
+            renderStudio();
+            renderCreateOutfits();
+            renderDiaryTimeline();
+            if (window.CharacterAtelier) window.CharacterAtelier.syncCharacter();
+            hideSheet(true);
+            showToast(`已切换至「${ch.name}」`);
+          });
+          list.appendChild(btn);
+        });
+        document.getElementById("sheet-new-char-btn").addEventListener("click", () => {
+          triggerHaptic("L2", "进入全屏角色孵化流程");
+          hideSheet(true);
+          if (window.CharacterAtelier) {
+            window.CharacterAtelier.openHatchFlow();
+          } else {
+            openCreateCharSheet(true);
+          }
+        });
+        showSheet();
+      }
+
+      // Near-Fullscreen Layered Archive Modal (Plasma Video Reference: 5-stage progressive reveal)
+      function openArchiveModal(type) {
+        hideSheet(true);
+        const ch = state.characters[state.activeCharId];
+        archiveModalScroll.scrollTop = 0;
+
+        const blueCheckSvg = `<span class="w-[18px] h-[18px] rounded-full bg-[#2B8FFF] text-white flex items-center justify-center shrink-0"><svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+        const greyUncheckSvg = `<span class="w-[18px] h-[18px] rounded-full border-2 border-[#CBD5E1] bg-white shrink-0"></span>`;
+
+        const configs = {
+          pet: {
+            imgLeft: "./assets/pet_cat_1.png",
+            imgRight: "./assets/pet_cat_2.png",
+            eyebrow: `${ch.name}的伴侣动物档案`,
+            title: `${ch.petName} · ${ch.petBreed}`,
+            sub: ch.petDetailDesc,
+            pill: `今日状态 · ${ch.petBadge}`,
+            metrics: [
+              { val: "左耳小缺口", lbl: "视觉锚点" },
+              { val: `Day ${state.dayIndex}`, lbl: "连续陪伴" },
+              { val: "POV 空镜", lbl: "推荐镜头" },
+            ],
+            rowsHtml: `
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#4B5563] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">固定外貌锚点：${ch.petBreed}，确保跨天出镜一致</span>
+                ${blueCheckSvg}
+              </div>
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#4B5563] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">昨日状态续写：Commit 后自动刷新明日动态</span>
+                ${blueCheckSvg}
+              </div>
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#4B5563] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="13" height="12" rx="3" stroke="currentColor" stroke-width="1.9"/><path d="M16 10l5-3v10l-5-3v-4Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">一键投喂：${ch.petFeedPrompt}</span>
+                ${blueCheckSvg}
+              </div>
+            `,
+            ctaLabel: `把${ch.petName}写进今日 Vlog`,
+          },
+          wardrobe: {
+            imgLeft: "./assets/wardrobe_knit.png",
+            imgRight: "./assets/wardrobe_mug.png",
+            eyebrow: "衣橱与常驻物件",
+            title: "今日出镜穿搭配置",
+            sub: "轻点下方单品即可切换今日穿搭与桌面道具，顶部氛围雾同步染色",
+            pill: `已选中 ${state.wardrobe.filter((w) => state.selectedOutfits.has(w.id)).length} 件单品`,
+            metrics: [
+              { val: `${state.wardrobe.length} 件`, lbl: "衣橱总量" },
+              { val: `${state.wardrobe.reduce((s, w) => s + w.count, 0)} 次`, lbl: "累计穿用" },
+              { val: "100%", lbl: "出镜锚定" },
+            ],
+            rowsHtml: "",
+            ctaLabel: "确认穿搭并去拍摄",
+          },
+          mood: {
+            imgLeft: "./assets/mood_desk.png",
+            imgRight: "./assets/mood_rain.png",
+            eyebrow: `${ch.city} ${ch.weather} · ${ch.weatherFull}`,
+            title: "今日物理与情绪基线",
+            sub: ch.mood,
+            pill: `声线锚点 · ${ch.voice}`,
+            metrics: [
+              { val: ch.weather, lbl: `${ch.city}气温` },
+              { val: `v${state.diaryVersion}`, lbl: "记忆版本" },
+              { val: "9:16", lbl: "竖屏实拍" },
+            ],
+            rowsHtml: `
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#4B5563] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M17.5 18.5H7.2a4.2 4.2 0 0 1-.4-8.38A5.7 5.7 0 0 1 17.6 9a3.5 3.5 0 0 1-.1 9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">环境底噪：自动注入「${ch.weatherFull}」自然声场</span>
+                ${blueCheckSvg}
+              </div>
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#4B5563] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">常驻机位：卧室原木书桌 · 暖黄台灯一角</span>
+                ${blueCheckSvg}
+              </div>
+              <button id="modal-voice-sample-btn" class="tactile w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#F8FAFC]">
+                <span class="text-[#1E74D2] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4v16M8 8v8M16 7v10M4 11v2M20 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">声线样本：${ch.voice}（点击试听）</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[11px] font-semibold">试听</span>
+              </button>
+            `,
+            ctaLabel: "带入今日基线去拍摄",
+          },
+        };
+
+        let cfg = configs[type];
+        if (!cfg) {
+          const item = state.archiveCardsMap[type];
+          cfg = {
+            imgLeft: item ? item.img : "./assets/mood_desk.png",
+            imgRight: item && item.imgRight ? item.imgRight : "./assets/mood_rain.png",
+            eyebrow: item && item.eyebrow ? item.eyebrow : `${ch.name}的连续性档案`,
+            title: item ? item.title : "历史档案记忆",
+            sub: item ? item.sub : ch.mood,
+            pill: item && item.pill ? item.pill : "连续性记忆已归档",
+            metrics: item && item.metrics ? item.metrics : [
+              { val: `Day ${state.dayIndex}`, lbl: "存档进度" },
+              { val: ch.voice, lbl: "声线锚点" },
+              { val: "9:16", lbl: "出片规格" },
+            ],
+            rowsHtml: (item && item.checklist ? item.checklist : ["已同步至角色 Continuity Log"]).map((line) => `
+              <div class="px-4 py-3.5 flex items-center gap-3">
+                <span class="text-[#1E74D2] shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9"/><path d="M12 8v4l2.5 2.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>
+                <span class="flex-1 text-[13px] font-medium text-[#111318]">${line}</span>
+                ${blueCheckSvg}
+              </div>
+            `).join(""),
+            ctaLabel: item && item.ctaLabel ? item.ctaLabel : "带入今日拍摄",
+          };
+        }
+        archiveModalScroll.innerHTML = `
+          <div class="modal-stage modal-s1 collage-stage">
+            <div class="collage-photo-left">
+              <img src="${cfg.imgLeft}" alt="${cfg.title}" />
+            </div>
+            <div class="collage-photo-right">
+              <img src="${cfg.imgRight}" alt="${cfg.title}" />
+            </div>
+          </div>
+
+          <div class="modal-stage modal-s2 text-center mt-4 space-y-1.5 px-2">
+            <div class="text-[12.5px] font-medium text-[#6B7280]">${cfg.eyebrow}</div>
+            <h3 class="text-[22px] font-bold text-[#111318] tracking-tight leading-snug">${cfg.title}</h3>
+            <p class="text-[12.5px] text-[#6B7280] leading-relaxed">${cfg.sub}</p>
+          </div>
+
+          <div class="modal-stage modal-s3 mt-6">
+            <div class="modal-metric-box">
+              <span id="modal-metric-pill" class="modal-metric-pill">${cfg.pill}</span>
+              ${cfg.metrics.map((m, idx) => `
+                <div class="text-center px-1 ${idx < 2 ? "border-r border-[#DFE5EE]" : ""}">
+                  <div class="num-font text-[15px] font-bold text-[#111318] truncate">${m.val}</div>
+                  <div class="text-[11px] text-[#6B7280] mt-0.5">${m.lbl}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div id="modal-detail-card" class="modal-stage modal-s4 mt-3.5 rounded-[20px] bg-white divide-y divide-[#EDF1F6] overflow-hidden shadow-[0_2px_12px_rgba(15,28,46,0.035)]">
+            ${cfg.rowsHtml}
+          </div>
+        `;
+
+        archiveModalFooter.innerHTML = `
+          <button id="modal-primary-cta" class="modal-stage modal-s5 tactile plasma-cta-dark w-full h-[48px] rounded-full text-[14px] font-semibold">
+            ${cfg.ctaLabel}
+          </button>
+        `;
+
+        if (type === "wardrobe") {
+          const card = document.getElementById("modal-detail-card");
+          const paintWardrobeRows = () => {
+            card.innerHTML = "";
+            state.wardrobe.forEach((item) => {
+              const isSel = state.selectedOutfits.has(item.id);
+              const iconSvg = item.icon === "cup"
+                ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 7h11v7a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V7Z" stroke="currentColor" stroke-width="1.8"/><path d="M16 9h2.5a2 2 0 0 1 0 4H16" stroke="currentColor" stroke-width="1.8"/></svg>`
+                : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M8 4l4 2 4-2 4 3-2 4-2-1v9H8v-9l-2 1-2-4 4-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+              const row = document.createElement("button");
+              row.className = "tactile w-full px-4 py-3.5 flex items-center gap-3 text-left hover:bg-[#F8FAFC]";
+              row.innerHTML = `
+                <span class="${isSel ? "text-[#1E74D2]" : "text-[#6B7280]"} shrink-0">${iconSvg}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13.5px] font-semibold text-[#111318]">${item.name}</div>
+                  <div class="num-font text-[11px] text-[#6B7280]">累计出镜 / 使用 ${item.count} 次</div>
+                </div>
+                ${isSel ? blueCheckSvg : greyUncheckSvg}
+              `;
+              row.addEventListener("click", () => {
+                if (state.selectedOutfits.has(item.id)) state.selectedOutfits.delete(item.id);
+                else state.selectedOutfits.add(item.id);
+                document.getElementById("ambient-mist").style.background = item.mist;
+                triggerHaptic("L1", `穿搭染色：${item.name}`);
+                const cnt = state.wardrobe.filter((w) => state.selectedOutfits.has(w.id)).length;
+                const pillEl = document.getElementById("modal-metric-pill");
+                if (pillEl) pillEl.textContent = `已选中 ${cnt} 件单品`;
+                paintWardrobeRows();
+                renderStudio();
+                renderCreateOutfits();
+              });
+              card.appendChild(row);
+            });
+          };
+          paintWardrobeRows();
+        }
+
+        if (type === "mood") {
+          const vBtn = document.getElementById("modal-voice-sample-btn");
+          if (vBtn) {
+            vBtn.addEventListener("click", () => {
+              triggerHaptic("L1", `试听声线样本：${ch.voice}`);
+              playClickTone(330, 0.14, 0.06);
+              setTimeout(() => playClickTone(440, 0.16, 0.05), 110);
+              showToast(`正在试听「${ch.voice}」声线样本`);
+            });
+          }
+        }
+
+        document.getElementById("modal-primary-cta").addEventListener("click", () => {
+          closeArchiveModal(true);
+          if (type === "pet") {
+            document.getElementById("daily-input").value = ch.petFeedPrompt;
+            triggerHaptic("L2", `已填入「${ch.petName}」灵感并前往拍摄`);
+          } else {
+            triggerHaptic("L2", "已确认档案配置并前往拍摄");
+          }
+          createTabPanel.classList.remove("is-draft-open");
+          setCreateMode("manual");
+          switchTab("tab-create");
+        });
+
+        viewport.classList.add("sheet-open");
+        archiveModalBackdrop.classList.add("open");
+        archiveModal.classList.add("open");
+      }
+
+      // Sheet 5: Open Loops 2-Level In-Place Morph Drill-Down
+      function openLoopsSheet(focusId) {
+        state.sheetLevel = 1;
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1.5 pb-3">
+            <div class="w-11 h-11 rounded-full bg-[#E8F4FF] text-[#1E74D2] mx-auto flex items-center justify-center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </div>
+            <h3 class="text-[18px] font-bold text-[#111318]">待续生活线索</h3>
+            <p class="text-[12px] text-[#6B7280]">点击任意线索在当前抽屉内原位下钻详情</p>
+          </div>
+          <div id="sheet-loops-wrap" class="rounded-[18px] bg-[#F4F7FB] divide-y divide-[#E6ECF3] overflow-hidden"></div>
+          <div class="pt-4">
+            <button id="sheet-done-btn" class="tactile w-full h-[46px] rounded-full bg-[#EFF3F8] text-[#111318] text-[13.5px] font-semibold">关闭</button>
+          </div>
+        `;
+        const wrap = document.getElementById("sheet-loops-wrap");
+        state.loops.forEach((lp) => {
+          const btn = document.createElement("button");
+          btn.className = "tactile w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#ECF2F8]";
+          btn.innerHTML = `
+            <div class="min-w-0 pr-2">
+              <div class="text-[13.5px] font-semibold text-[#111318]">${lp.title}</div>
+              <div class="text-[11.5px] text-[#6B7280] truncate">${lp.desc}</div>
+            </div>
+            <span class="text-[#9CA3AF] text-[14px] shrink-0">›</span>
+          `;
+          btn.addEventListener("click", () => drillIntoLoop(lp));
+          wrap.appendChild(btn);
+        });
+        document.getElementById("sheet-done-btn").addEventListener("click", () => hideSheet(false));
+        showSheet();
+        if (focusId) {
+          const found = state.loops.find((l) => l.id === focusId);
+          if (found) setTimeout(() => drillIntoLoop(found), 220);
+        }
+      }
+
+      function drillIntoLoop(lp) {
+        triggerHaptic("L2", `抽屉内原位二级下钻：${lp.title}`);
+        state.sheetLevel = 2;
+        sheetBack.classList.remove("opacity-0", "pointer-events-none");
+        sheetBack.onclick = () => {
+          triggerHaptic("L1", "抽屉原位返回上一级");
+          openLoopsSheet(null);
+        };
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1.5 pb-3 blur-in">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${lp.pillCls}">${lp.tag}</span>
+            <h3 class="text-[18px] font-bold text-[#111318]">${lp.title}</h3>
+            <p class="text-[12px] text-[#6B7280]">${lp.desc}</p>
+          </div>
+          <div id="loop-detail-box" class="rounded-[16px] bg-[#F4F7FB] p-4 space-y-3 min-h-[112px]">
+            <div class="flex items-center gap-3">
+              <div class="w-6 h-6 rounded-full skeleton-line shrink-0"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3 w-[72%] skeleton-line"></div>
+                <div class="h-2.5 w-[45%] skeleton-line"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-6 h-6 rounded-full skeleton-line shrink-0"></div>
+              <div class="flex-1 space-y-2">
+                <div class="h-3 w-[62%] skeleton-line"></div>
+                <div class="h-2.5 w-[38%] skeleton-line"></div>
+              </div>
+            </div>
+          </div>
+          <div class="pt-4 grid grid-cols-2 gap-2.5">
+            <button id="loop-feed-btn" class="tactile plasma-cta-blue h-[46px] rounded-full text-[13px] font-semibold">写入今日日记</button>
+            <button id="loop-close-btn" class="tactile h-[46px] rounded-full bg-[#EFF3F8] text-[#111318] text-[13px] font-semibold">返回</button>
+          </div>
+        `;
+        document.getElementById("loop-close-btn").addEventListener("click", () => {
+          triggerHaptic("L1", "抽屉原位返回上一级");
+          openLoopsSheet(null);
+        });
+        document.getElementById("loop-feed-btn").addEventListener("click", () => {
+          hideSheet(true);
+          document.getElementById("daily-input").value = lp.title + "终于有新进展了";
+          createTabPanel.classList.remove("is-draft-open");
+          setCreateMode("manual");
+          switchTab("tab-create");
+          triggerHaptic("L2", `已写入「${lp.title}」至今日拍摄`);
+        });
+
+        setTimeout(() => {
+          const box = document.getElementById("loop-detail-box");
+          if (!box) return;
+          box.innerHTML = lp.history
+            .map((h) => `<div class="blur-in flex items-start gap-2 text-[12px] text-[#111318]"><span class="text-[#1E74D2] font-bold">•</span><span>${h}</span></div>`)
+            .join("");
+        }, 550);
+      }
+
+      // Sheet 6: New Character Creation with Inline Checking (M5)
+      function openCreateCharSheet(allowBack = false) {
+        if (allowBack) {
+          sheetBack.classList.remove("opacity-0", "pointer-events-none");
+          sheetBack.onclick = () => {
+            triggerHaptic("L1", "返回角色列表");
+            openCharSwitcherSheet();
+          };
+        } else {
+          sheetBack.classList.add("opacity-0", "pointer-events-none");
+        }
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1 pb-3">
+            <h3 class="text-[18px] font-bold text-[#111318]">孵化新角色</h3>
+            <p class="text-[12px] text-[#6B7280]">只需 20 秒设定主理人档案</p>
+          </div>
+          <div class="space-y-2.5">
+            <input id="new-char-name" type="text" placeholder="角色昵称 *（输入试试就地校验）" class="w-full h-[44px] px-3.5 rounded-[14px] bg-[#F4F7FB] border border-transparent focus:border-[#7CC4FF] focus:bg-white outline-none text-[13px]" />
+            <div id="inline-check-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F4F7FB] text-[11.5px] font-medium"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" value="上海" class="h-[42px] px-3 rounded-[14px] bg-[#F4F7FB] text-[13px] outline-none" />
+              <input type="text" value="自由插画师" class="h-[42px] px-3 rounded-[14px] bg-[#F4F7FB] text-[13px] outline-none" />
+            </div>
+            <div class="rounded-[14px] bg-[#F4F7FB] px-3 py-2.5 flex items-center justify-between text-[12px] opacity-40">
+              <span>🎙 10s 真实声纹克隆（二期开放）</span>
+              <span>暂用 Vivian</span>
+            </div>
+          </div>
+          <div class="pt-4">
+            <button id="create-char-submit" disabled class="tactile w-full h-[46px] rounded-full bg-[#E6ECF3] text-[#9CA3AF] text-[13.5px] font-semibold transition-all">
+              创建并初始化日记
+            </button>
+          </div>
+        `;
+        const nameInput = document.getElementById("new-char-name");
+        const checkPill = document.getElementById("inline-check-pill");
+        const submitBtn = document.getElementById("create-char-submit");
+        let checkTimer = null;
+        nameInput.addEventListener("input", () => {
+          const val = nameInput.value.trim();
+          clearTimeout(checkTimer);
+          if (!val) {
+            checkPill.classList.add("hidden");
+            submitBtn.disabled = true;
+            submitBtn.className = "tactile w-full h-[46px] rounded-full bg-[#E6ECF3] text-[#9CA3AF] text-[13.5px] font-semibold transition-all";
+            return;
+          }
+          checkPill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F4F7FB] text-[#6B7280] text-[11.5px] font-medium";
+          checkPill.textContent = "⏳ Checking 角色档案可用性…";
+          checkTimer = setTimeout(() => {
+            checkPill.className = "blur-in inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[11.5px] font-semibold";
+            checkPill.textContent = `✓ 「${val}」可用，已配好初始衣橱`;
+            submitBtn.disabled = false;
+            submitBtn.className = "tactile plasma-cta-blue w-full h-[46px] rounded-full text-[13.5px] font-semibold transition-all";
+            triggerHaptic("L1", "就地校验通过，淡蓝主按钮平滑激活");
+          }, 420);
+        });
+        submitBtn.addEventListener("click", () => {
+          triggerHaptic("L3", "新角色孵化初始化完成");
+          hideSheet(true);
+          showToast(`已创建新角色「${nameInput.value.trim()}」（演示保留当前视图）`);
+        });
+        showSheet();
+      }
+
+      // Sheet 7: Expected Memory Diff Details (Offloaded from Tab 2)
+      function openDraftDiffSheet() {
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1 pb-3">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full bg-[#E8F4FF] text-[#1E74D2] text-[11px] font-semibold">Day ${state.dayIndex} 预期写入</span>
+            <h3 class="text-[18px] font-bold text-[#111318]">拟写入记忆账本</h3>
+            <p class="text-[12px] text-[#6B7280]">确认 Commit 后将更新角色的跨日连续记忆</p>
+          </div>
+          <div class="rounded-[16px] bg-[#F4F7FB] p-3.5 space-y-2.5 text-[12.5px] text-[#111318]">
+            ${state.draftDiffItems.map((it) => `
+              <div class="flex items-start gap-2">
+                <span class="${it.kind === "done" ? "text-[#127A62]" : "text-[#1E74D2]"} font-bold shrink-0">${it.kind === "done" ? "✓" : "→"}</span>
+                <span>${it.text}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="pt-4">
+            <button id="diff-close-btn" class="tactile plasma-cta-dark w-full h-[46px] rounded-full text-[13.5px] font-semibold">知道了</button>
+          </div>
+        `;
+        document.getElementById("diff-close-btn").addEventListener("click", () => hideSheet(false));
+        showSheet();
+      }
+
+      document.getElementById("open-draft-diff-btn").addEventListener("click", () => {
+        triggerHaptic("L2", "查看拟写入记忆增量抽屉");
+        openDraftDiffSheet();
+      });
+
+      // --- Tab 2: Inspire Chips, Outfits & Independent Skeleton Draft ---
+      document.querySelectorAll(".js-inspire").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          document.getElementById("daily-input").value = chip.dataset.text;
+          triggerHaptic("L1", `填入灵感：${chip.textContent}`);
+        });
+      });
+
+      let outfitOrbitAngle = 0.25;
+      let outfitOrbitVel = 0;
+      let outfitOrbitHover = false;
+      let outfitOrbitDragging = false;
+      let outfitOrbitRafId = null;
+      let outfitOrbitLastTs = 0;
+      let outfitSuppressClickUntil = 0;
+
+      function getWardrobeIconSvg(iconType) {
+        if (iconType === "cup") {
+          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h11v7a5 5 0 0 1-10 0V8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M16 9.5h2a2.5 2.5 0 0 1 0 5h-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+        }
+        if (iconType === "glasses") {
+          return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="7.2" cy="13" r="3.6" stroke="currentColor" stroke-width="1.9"/><circle cx="16.8" cy="13" r="3.6" stroke="currentColor" stroke-width="1.9"/><path d="M10.8 13h2.4M3.6 12.5L5 7.5M20.4 12.5L19 7.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+        }
+        if (iconType === "bag") {
+          return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 9h13l-.9 10.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8L5.5 9Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9V6.8a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+        }
+        return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.5 5 12 7.2 15.5 5l4 2.8-1.8 4-2.2-.9V19H8.5v-8.1l-2.2.9-1.8-4L8.5 5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
+      }
+
+      function updateCreateSelectedMeta() {
+        const metaEl = document.getElementById("create-compact-meta");
+        if (metaEl) {
+          metaEl.textContent = `已选 ${state.selectedOutfits.size} 件穿搭道具 · 3 镜 22s`;
+        }
+        const footerMeta = document.getElementById("create-footer-meta");
+        if (footerMeta) {
+          footerMeta.textContent = `已选 ${state.selectedOutfits.size} 件穿搭道具`;
+        }
+      }
+
+      function layoutOutfitOrbit() {
+        const box = document.getElementById("create-outfit-chips");
+        if (!box) return;
+        const pills = box.querySelectorAll(".outfit-orbit-pill");
+        const count = pills.length;
+        if (!count) return;
+
+        const rx = 124;
+        const ry = 17;
+        pills.forEach((pill, idx) => {
+          const theta = outfitOrbitAngle + (idx / count) * Math.PI * 2;
+          const x = Math.sin(theta) * rx;
+          const depth = Math.cos(theta);
+          const y = depth * ry;
+          const rotY = Math.sin(theta) * 30;
+          const scale = 0.72 + (depth + 1) * 0.18;
+          const blurPx = depth > 0.2 ? 0 : ((0.2 - depth) / 1.2) * 3.0;
+          const opacity = 0.56 + ((depth + 1) / 2) * 0.44;
+
+          pill.style.transform = `translate3d(calc(-50% + ${x.toFixed(2)}px), calc(-50% + ${y.toFixed(2)}px), 0) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          pill.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "none";
+          pill.style.opacity = opacity.toFixed(3);
+          pill.style.zIndex = String(Math.round((depth + 1) * 50) + 1);
+        });
+      }
+
+      function stepOutfitOrbit(ts) {
+        const createVisible = !createTabPanel.classList.contains("hidden") && !createTabPanel.classList.contains("is-draft-open");
+        if (!createVisible) {
+          outfitOrbitRafId = null;
+          outfitOrbitLastTs = 0;
+          return;
+        }
+        if (!outfitOrbitLastTs) outfitOrbitLastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - outfitOrbitLastTs) / 1000));
+        outfitOrbitLastTs = ts;
+
+        if (!outfitOrbitDragging) {
+          const autoSpeed = outfitOrbitHover ? 0.08 : 0.36;
+          outfitOrbitAngle += autoSpeed * dt + outfitOrbitVel;
+          outfitOrbitVel *= 0.93;
+          if (Math.abs(outfitOrbitVel) < 0.0002) outfitOrbitVel = 0;
+        }
+        layoutOutfitOrbit();
+        outfitOrbitRafId = requestAnimationFrame(stepOutfitOrbit);
+      }
+
+      function startOutfitOrbitLoop() {
+        layoutOutfitOrbit();
+        if (!outfitOrbitRafId && !createTabPanel.classList.contains("hidden") && !createTabPanel.classList.contains("is-draft-open")) {
+          outfitOrbitLastTs = 0;
+          outfitOrbitRafId = requestAnimationFrame(stepOutfitOrbit);
+        }
+      }
+
+      function bindOutfitOrbitEvents(box) {
+        if (!box || box.dataset.orbitBound === "1") return;
+        box.dataset.orbitBound = "1";
+        let activePointer = null;
+        let startX = 0;
+        let lastX = 0;
+        let movedDist = 0;
+
+        box.addEventListener("mouseenter", () => { outfitOrbitHover = true; });
+        box.addEventListener("mouseleave", () => { outfitOrbitHover = false; });
+
+        box.addEventListener("pointerdown", (e) => {
+          activePointer = e.pointerId;
+          startX = e.clientX;
+          lastX = e.clientX;
+          movedDist = 0;
+          outfitOrbitDragging = false;
+        });
+
+        box.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== activePointer) return;
+          const dx = e.clientX - lastX;
+          movedDist += Math.abs(e.clientX - startX) > movedDist ? Math.abs(dx) : 0;
+          if (!outfitOrbitDragging && Math.abs(e.clientX - startX) > 6) {
+            outfitOrbitDragging = true;
+            box.classList.add("is-dragging");
+            try { box.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          if (outfitOrbitDragging) {
+            const deltaAngle = dx * 0.011;
+            outfitOrbitAngle += deltaAngle;
+            outfitOrbitVel = deltaAngle * 0.7;
+            layoutOutfitOrbit();
+          }
+          lastX = e.clientX;
+        });
+
+        function finishOrbitDrag(e) {
+          if (e.pointerId !== activePointer) return;
+          activePointer = null;
+          if (outfitOrbitDragging) {
+            outfitOrbitDragging = false;
+            box.classList.remove("is-dragging");
+            outfitSuppressClickUntil = performance.now() + 140;
+            try { box.releasePointerCapture(e.pointerId); } catch (_) {}
+            startOutfitOrbitLoop();
+          }
+        }
+
+        box.addEventListener("pointerup", finishOrbitDrag);
+        box.addEventListener("pointercancel", finishOrbitDrag);
+      }
+
+      function renderCreateOutfits() {
+        const box = document.getElementById("create-outfit-chips");
+        if (!box) return;
+        box.innerHTML = "";
+        state.wardrobe.forEach((item) => {
+          const sel = state.selectedOutfits.has(item.id);
+          const btn = document.createElement("button");
+          btn.className = `outfit-orbit-pill ${sel ? "is-selected" : ""}`;
+          btn.setAttribute("aria-pressed", sel ? "true" : "false");
+          btn.innerHTML = `
+            <span class="opacity-90 flex items-center justify-center shrink-0">${getWardrobeIconSvg(item.icon)}</span>
+            <span>${item.name}</span>
+          `;
+          btn.addEventListener("click", () => {
+            if (performance.now() < outfitSuppressClickUntil) return;
+            const currentlySelected = state.selectedOutfits.has(item.id);
+            if (currentlySelected) state.selectedOutfits.delete(item.id);
+            else state.selectedOutfits.add(item.id);
+            const nextSelected = !currentlySelected;
+            btn.classList.toggle("is-selected", nextSelected);
+            btn.setAttribute("aria-pressed", nextSelected ? "true" : "false");
+            triggerHaptic("L1", `${nextSelected ? "选中" : "取消"}穿搭：${item.name}`);
+            updateCreateSelectedMeta();
+            renderStudio();
+          });
+          box.appendChild(btn);
+        });
+        bindOutfitOrbitEvents(box);
+        updateCreateSelectedMeta();
+        layoutOutfitOrbit();
+      }
+
+      function renderShotsList(useSkeleton) {
+        const container = document.getElementById("draft-shots-container");
+        if (useSkeleton) {
+          container.innerHTML = [1, 2, 3].map(() => `
+            <div class="soft-card p-3.5 flex gap-3 items-center">
+              <div class="w-[50px] h-[82px] rounded-[12px] skeleton-line shrink-0"></div>
+              <div class="flex-1 space-y-2.5">
+                <div class="h-3.5 w-[55%] skeleton-line"></div>
+                <div class="h-3 w-[92%] skeleton-line"></div>
+                <div class="h-3 w-[74%] skeleton-line"></div>
+              </div>
+            </div>
+          `).join("");
+          return;
+        }
+        container.innerHTML = "";
+        state.draftShots.forEach((shot) => {
+          const formatted = shot.dialogue.replace(/\[(breath|pause_short|chuckle)\]/g, '<span class="oral-tag">[$1]</span>');
+          const card = document.createElement("div");
+          card.className = "blur-in soft-card p-3.5 flex gap-3 items-start";
+          card.innerHTML = `
+            <div class="w-[50px] h-[82px] rounded-[12px] overflow-hidden bg-[#EFF3F8] shrink-0 relative">
+              <img src="./linxiaoxia.jpg" alt="shot" class="w-full h-full object-cover ${shot.type === "pov_broll" ? "opacity-80 scale-125" : ""}" />
+              <span class="num-font absolute bottom-1 left-1 right-1 text-center text-[9px] font-bold text-white bg-[#111318]/60 rounded px-1">${shot.dur}s</span>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[12.5px] font-bold text-[#111318]">#${shot.idx} · ${shot.typeLabel}</span>
+                ${state.draftCommitted ? "" : `<button class="tactile js-edit-shot w-7 h-7 rounded-full bg-[#EFF3F8] flex items-center justify-center text-[#1E74D2]" aria-label="改词">✎</button>`}
+              </div>
+              <div class="text-[12px] text-[#4B5563] leading-relaxed line-clamp-2">${formatted}</div>
+            </div>
+          `;
+          const editBtn = card.querySelector(".js-edit-shot");
+          if (editBtn) {
+            editBtn.addEventListener("click", () => {
+              triggerHaptic("L2", `打开镜头 #${shot.idx} 改词抽屉`);
+              openEditShotSheet(shot);
+            });
+          }
+          container.appendChild(card);
+        });
+      }
+
+      function openEditShotSheet(shot) {
+        sheetBack.classList.add("opacity-0", "pointer-events-none");
+        sheetBody.innerHTML = `
+          <div class="text-center space-y-1 pb-3">
+            <h3 class="text-[18px] font-bold text-[#111318]">编辑镜头 #${shot.idx} 台词</h3>
+            <p class="text-[12px] text-[#6B7280]">支持保留 [breath] / [pause_short] / [chuckle] 语气标签</p>
+          </div>
+          <textarea id="edit-shot-textarea" rows="4" class="w-full rounded-[16px] bg-[#F4F7FB] border border-transparent focus:border-[#7CC4FF] focus:bg-white outline-none p-3.5 text-[13px] text-[#111318] leading-relaxed">${shot.dialogue}</textarea>
+          <div class="pt-4 grid grid-cols-2 gap-2.5">
+            <button id="edit-shot-cancel" class="tactile h-[46px] rounded-full bg-[#EFF3F8] text-[#111318] text-[13.5px] font-semibold">取消</button>
+            <button id="edit-shot-save" class="tactile plasma-cta-blue h-[46px] rounded-full text-[13.5px] font-semibold">保存台词</button>
+          </div>
+        `;
+        document.getElementById("edit-shot-cancel").addEventListener("click", () => hideSheet(false));
+        document.getElementById("edit-shot-save").addEventListener("click", () => {
+          const next = document.getElementById("edit-shot-textarea").value.trim();
+          if (next) shot.dialogue = next;
+          triggerHaptic("L2", `保存镜头 #${shot.idx} 台词`);
+          hideSheet(true);
+          renderShotsList(false);
+          showToast(`已更新镜头 #${shot.idx} 台词`);
+        });
+        showSheet();
+      }
+
+      let isDraftGenerating = false;
+      document.getElementById("generate-draft-btn").addEventListener("click", () => {
+        if (isDraftGenerating) return;
+        isDraftGenerating = true;
+        const genBtn = document.getElementById("generate-draft-btn");
+        const genSpinner = document.getElementById("gen-btn-spinner");
+        const genIcon = document.getElementById("gen-btn-icon");
+        const genLabel = document.getElementById("gen-btn-label");
+
+        genBtn.classList.add("is-loading");
+        if (genSpinner) genSpinner.classList.remove("hidden");
+        if (genIcon) genIcon.classList.add("hidden");
+        if (genLabel) genLabel.textContent = "正在构思分镜…";
+        triggerHaptic("L2", "生成 POV 分镜草稿（收顶并展开分镜）");
+
+        state.draftCommitted = false;
+        const commitBtn = document.getElementById("commit-draft-btn");
+        commitBtn.disabled = false;
+        commitBtn.textContent = "写入日记";
+        commitBtn.className = "tactile plasma-cta-dark h-[46px] rounded-full text-[13.5px] font-semibold";
+
+        const ch = state.characters[state.activeCharId];
+        const input = document.getElementById("daily-input").value.trim();
+        const summaryTitle = state.mode === "manual" && input
+          ? `Day ${state.dayIndex}：${input.slice(0, 22)}`
+          : `Day ${state.dayIndex}：${ch.name} AI 提案自动吐槽`;
+        document.getElementById("draft-title").textContent = summaryTitle;
+        const compactPrompt = document.getElementById("create-compact-prompt");
+        if (compactPrompt) {
+          compactPrompt.textContent = state.mode === "manual" && input ? input : `${ch.name} · AI 提案自拍`;
+        }
+        const compactMeta = document.getElementById("create-compact-meta");
+        if (compactMeta) {
+          compactMeta.textContent = `已选 ${state.selectedOutfits.size} 件穿搭道具 · 3 镜 22s`;
+        }
+
+        setTimeout(() => {
+          genBtn.classList.remove("is-loading");
+          if (genSpinner) genSpinner.classList.add("hidden");
+          if (genIcon) genIcon.classList.remove("hidden");
+          if (genLabel) genLabel.textContent = "生成分镜草稿";
+          isDraftGenerating = false;
+
+          createTabPanel.classList.add("create-stage-entered", "is-draft-open");
+          createTabPanel.scrollTo({ top: 0, behavior: "smooth" });
+          renderShotsList(true);
+
+          setTimeout(() => {
+            renderShotsList(false);
+            triggerHaptic("L1", "分镜草稿就绪（180ms Cross-fade 完成）");
+          }, 580);
+        }, 420);
+      });
+
+      document.getElementById("reopen-create-hero-btn").addEventListener("click", () => {
+        triggerHaptic("L1", "展开黑曜石拍摄控制台");
+        createTabPanel.classList.remove("is-draft-open");
+        createTabPanel.scrollTo({ top: 0, behavior: "smooth" });
+        startOutfitOrbitLoop();
+      });
+
+      // --- Commit Logic + Odometer Roll ---
+      function performCommit() {
+        if (state.draftCommitted) {
+          showToast("今日记忆已写入 Continuity Log");
+          return;
+        }
+        const ch = state.characters[state.activeCharId];
+        state.draftCommitted = true;
+        state.dayIndex += 1;
+        state.diaryVersion += 1;
+        setOdometerNumber(state.dayIndex);
+        state.wardrobe.forEach((w) => {
+          if (state.selectedOutfits.has(w.id)) w.count += 1;
+        });
+        state.diaryEntries[0].status = "committed";
+        state.diaryEntries[0].title = document.getElementById("draft-title").textContent;
+        renderStudio();
+        renderDiaryTimeline();
+        renderShotsList(false);
+
+        const commitBtn = document.getElementById("commit-draft-btn");
+        commitBtn.disabled = true;
+        commitBtn.textContent = "✓ 已写入";
+        commitBtn.className = "h-[46px] rounded-full bg-[#E6ECF3] text-[#6B7280] text-[13.5px] font-semibold";
+
+        const pStatus = document.getElementById("player-entry-status");
+        pStatus.textContent = "已写入记忆";
+        pStatus.className = "px-2.5 py-1 rounded-full bg-[#E6F7F2] text-[#127A62] text-[11px] font-semibold";
+        document.getElementById("player-commit-btn").classList.add("hidden");
+
+        triggerHaptic("L3", `Commit 成功！Day ${state.dayIndex - 1} → Day ${state.dayIndex} 机械翻牌`);
+        showToast(`记忆已提交！${ch.name}已成长至 Day ${state.dayIndex}`);
+      }
+
+      document.getElementById("commit-draft-btn").addEventListener("click", performCommit);
+      document.getElementById("player-commit-btn").addEventListener("click", performCommit);
+
+      // --- P5 Render Wait Screen ---
+      function openRenderScreen() {
+        clearInterval(state.renderTimer);
+        const ch = state.characters[state.activeCharId];
+        const screen = document.getElementById("screen-render");
+        screen.classList.remove("hidden");
+        setStatusBarLight(true);
+
+        const frames = [
+          { pct: 18, label: "POV 跳剪渲染中", line: "正在读取昨日记忆与天气上下文…", done: 0 },
+          { pct: 48, label: "POV 跳剪渲染中", line: `${ch.name}正在找机位、点亮书桌台灯…`, done: 1 },
+          { pct: 78, label: "声学混音合成中", line: "正在合成口语声线与微弱雨声底噪…", done: 2 },
+          { pct: 100, label: "9:16 成片已出炉", line: "拍摄完成！点击下方按钮即可全屏回看", done: 3 },
+        ];
+        let step = 0;
+
+        function paintFrame(f) {
+          const nar = document.getElementById("render-narrative");
+          nar.classList.remove("blur-in");
+          void nar.offsetWidth;
+          nar.textContent = f.line;
+          nar.classList.add("blur-in");
+
+          document.getElementById("render-stage-label").textContent = f.label;
+          document.getElementById("render-pct").textContent = `${f.pct}%`;
+          document.getElementById("render-bar").style.width = `${f.pct}%`;
+
+          const stepTitles = [
+            "口语分镜与情绪标点已生成",
+            "正在渲染 3 段 9:16 实拍跳剪",
+            "合成环境雨声底噪与极简字幕",
+          ];
+          document.getElementById("render-steps").innerHTML = stepTitles.map((t, i) => {
+            if (i < f.done) return `<div class="flex items-center gap-2 text-[#6B7280]"><span class="text-[#127A62] font-bold">✓</span><span>${t}</span></div>`;
+            if (i === f.done) return `<div class="flex items-center gap-2 text-[#111318] font-semibold"><span class="text-[#1E74D2]">●</span><span>${t}</span></div>`;
+            return `<div class="flex items-center gap-2 text-[#9CA3AF]"><span>○</span><span>${t}</span></div>`;
+          }).join("");
+
+          const btn = document.getElementById("render-bottom-btn");
+          if (f.pct === 100) {
+            btn.textContent = "▶ 观看 9:16 成片";
+            btn.className = "tactile plasma-cta-blue w-full h-[48px] rounded-full text-[14px] font-semibold";
+            btn.onclick = () => {
+              triggerHaptic("L2", "进入 9:16 成片播放器");
+              openPlayerScreen(state.diaryEntries[0]);
+            };
+            triggerHaptic("L3", "9:16 成片渲染 100% 完成");
+          } else {
+            btn.textContent = "先去翻翻日记";
+            btn.className = "tactile w-full h-[48px] rounded-full bg-white text-[#111318] text-[14px] font-semibold shadow-sm";
+            btn.onclick = () => {
+              triggerHaptic("L1", "切至日记（后台继续渲染）");
+              switchTab("tab-diary");
+            };
+          }
+        }
+
+        paintFrame(frames[0]);
+        state.renderTimer = setInterval(() => {
+          step += 1;
+          if (step >= frames.length) {
+            clearInterval(state.renderTimer);
+            return;
+          }
+          paintFrame(frames[step]);
+        }, 1250);
+      }
+
+      document.getElementById("start-render-btn").addEventListener("click", () => {
+        triggerHaptic("L2", "开拍渲染：进入柔雾等待页");
+        openRenderScreen();
+      });
+      document.getElementById("render-bg-btn").addEventListener("click", () => {
+        clearInterval(state.renderTimer);
+        triggerHaptic("L1", "后台等待：返回日记列表");
+        switchTab("tab-diary");
+      });
+
+      // --- Tab 3: Diary Timeline (Skeleton Shimmer + Staggered Blur-In Reveal) ---
+      let diaryLoadTimer = null;
+      function playDiaryEntrance() {
+        const diaryTab = document.getElementById("tab-diary");
+        if (diaryTab) diaryTab.scrollTop = 0;
+        clearTimeout(diaryLoadTimer);
+        renderDiaryTimeline(true);
+        diaryLoadTimer = setTimeout(() => {
+          diaryLoadTimer = null;
+          if (state.activeTab === "tab-diary") {
+            renderDiaryTimeline(false, true);
+          }
+        }, 480);
+      }
+
+      function renderDiaryTimeline(useSkeleton = false, animateIn = false) {
+        const list = document.getElementById("diary-timeline-list");
+        document.getElementById("diary-count-pill").textContent = `${state.diaryEntries.length} 篇`;
+        if (useSkeleton) {
+          const skelCount = Math.max(3, state.diaryEntries.length);
+          list.innerHTML = Array.from({ length: skelCount }).map(() => `
+            <div class="soft-card p-3 flex gap-3.5 items-center">
+              <div class="w-[64px] h-[108px] rounded-[14px] skeleton-line shrink-0"></div>
+              <div class="flex-1 min-w-0 space-y-2 py-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="h-3 w-[88px] skeleton-line"></div>
+                  <div class="h-4 w-[44px] rounded-full skeleton-line"></div>
+                </div>
+                <div class="h-4 w-[90%] skeleton-line"></div>
+                <div class="h-4 w-[66%] skeleton-line"></div>
+                <div class="h-3 w-[68px] skeleton-line"></div>
+              </div>
+            </div>
+          `).join("");
+          return;
+        }
+        list.innerHTML = "";
+        state.diaryEntries.forEach((entry, idx) => {
+          const isCommitted = entry.status === "committed";
+          const shortDate = entry.date.slice(5).replace("-", ".");
+          const card = document.createElement("button");
+          card.className = `${animateIn ? "blur-in-stagger " : ""}tactile w-full soft-card p-3 flex gap-3.5 items-center text-left`;
+          if (animateIn) {
+            card.style.animationDelay = `${idx * 75}ms`;
+          }
+          card.innerHTML = `
+            <div class="w-[64px] h-[108px] rounded-[14px] overflow-hidden relative shrink-0 bg-[#EFF3F8]">
+              <img src="./linxiaoxia.jpg" alt="cover" class="w-full h-full object-cover" />
+              <div class="absolute inset-0 bg-black/20 flex items-center justify-center text-white">
+                <span class="w-7 h-7 rounded-full bg-black/45 backdrop-blur-sm flex items-center justify-center text-[11px]">▶</span>
+              </div>
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5 py-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="num-font text-[11.5px] font-medium text-[#6B7280]">Day ${entry.day} · ${shortDate}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold ${isCommitted ? "bg-[#E6F7F2] text-[#127A62]" : "bg-[#E8F4FF] text-[#1E74D2]"}">
+                  ${isCommitted ? "已写入" : "草稿"}
+                </span>
+              </div>
+              <div class="text-[14.5px] font-bold text-[#111318] leading-snug line-clamp-2">${entry.title}</div>
+              <div class="num-font text-[11.5px] text-[#9CA3AF]">${entry.dur}s · ${entry.shotsCount} 镜</div>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            triggerHaptic("L2", `打开 Day ${entry.day} 成片播放页`);
+            openPlayerScreen(entry);
+          });
+          list.appendChild(card);
+        });
+      }
+
+      // --- P7: 9:16 Player ---
+      let playerPaused = false;
+      function openPlayerScreen(entry) {
+        clearInterval(state.renderTimer);
+        clearInterval(state.subtitleTimer);
+        const ch = state.characters[state.activeCharId];
+        const scr = document.getElementById("screen-player");
+        scr.classList.remove("hidden");
+        setStatusBarLight(true);
+
+        document.getElementById("player-timestamp").textContent = `${entry.date.replace(/-/g, ".")} 21:40 · ${ch.city} ${ch.weather}`;
+        document.getElementById("player-entry-title").textContent = `Day ${entry.day} 记忆增量账本`;
+
+        const selectedNames = state.wardrobe.filter((w) => state.selectedOutfits.has(w.id)).map((w) => w.name);
+        document.getElementById("player-entry-outfit").textContent = `今日穿搭：${selectedNames.length ? selectedNames.join(" · ") : "日常居家"}`;
+
+        const isCommitted = entry.status === "committed";
+        const pStatus = document.getElementById("player-entry-status");
+        pStatus.textContent = isCommitted ? "已写入记忆" : "待确认写入";
+        pStatus.className = `px-2.5 py-1 rounded-full text-[11px] font-semibold ${isCommitted ? "bg-[#E6F7F2] text-[#127A62]" : "bg-[#E8F4FF] text-[#1E74D2]"}`;
+        document.getElementById("player-commit-btn").classList.toggle("hidden", isCommitted);
+
+        const subs = [
+          `讲真，${ch.city}今天这天气就让人想犯懒…`,
+          "刚忙完手头的事，新台灯刚好到了",
+          `${ch.petName}还在旁边歇着，先录一段吧`,
+        ];
+        let si = 0;
+        playerPaused = false;
+        document.getElementById("player-pause-icon").classList.add("hidden");
+        state.subtitleTimer = setInterval(() => {
+          if (playerPaused) return;
+          si = (si + 1) % subs.length;
+          document.getElementById("player-subtitle").textContent = subs[si];
+          document.getElementById("player-progress-bar").style.width = `${30 + si * 32}%`;
+        }, 2200);
+      }
+
+      document.getElementById("player-tap-toggle").addEventListener("click", () => {
+        playerPaused = !playerPaused;
+        document.getElementById("player-pause-icon").classList.toggle("hidden", !playerPaused);
+        triggerHaptic("L1", playerPaused ? "暂停播放" : "继续播放");
+      });
+      document.getElementById("player-close-btn").addEventListener("click", () => {
+        clearInterval(state.subtitleTimer);
+        triggerHaptic("L1", "关闭播放器");
+        switchTab(state.activeTab);
+      });
+      document.getElementById("player-export-btn").addEventListener("click", () => {
+        triggerHaptic("L3", "保存无水印 9:16 成片到本地相册");
+        showToast("已保存无水印 9:16 成片至相册");
+      });
+
+      // --- Interaction Lab Quick Jumps ---
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.dataset.jump;
+          if (act === "tab-studio" || act === "tab-character" || act === "tab-create" || act === "tab-diary") {
+            hideSheet(true);
+            closeArchiveModal(true);
+            if (window.CharacterAtelier) window.CharacterAtelier.closeAllOverlays(true);
+            triggerHaptic("L1", `Lab 跳转：${btn.textContent.trim()}`);
+            switchTab(act);
+          } else if (act === "open-hatch-flow") {
+            hideSheet(true);
+            closeArchiveModal(true);
+            closeProfileScreen(true);
+            triggerHaptic("L2", "Lab 跳转：全屏角色孵化流程");
+            if (window.CharacterAtelier) window.CharacterAtelier.openHatchFlow();
+          } else if (act === "open-render") {
+            hideSheet(true);
+            closeArchiveModal(true);
+            closeProfileScreen(true);
+            triggerHaptic("L2", "Lab 跳转：柔雾渲染等待页");
+            openRenderScreen();
+          } else if (act === "open-player") {
+            hideSheet(true);
+            closeArchiveModal(true);
+            closeProfileScreen(true);
+            triggerHaptic("L2", "Lab 跳转：9:16 成片播放器");
+            openPlayerScreen(state.diaryEntries[0]);
+          } else if (act === "open-wardrobe-sheet") {
+            switchTab("tab-studio");
+            triggerHaptic("L2", "Lab 演示：近全屏档案弹窗");
+            openArchiveModal("wardrobe");
+          } else if (act === "open-profile-sheet") {
+            triggerHaptic("L2", "Lab 演示：P8 个人中心全屏页");
+            openProfileScreen();
+          } else if (act === "open-drill-sheet") {
+            switchTab("tab-studio");
+            triggerHaptic("L2", "Lab 演示：悬浮多级下钻抽屉");
+            openLoopsSheet("lamp");
+          } else if (act === "trigger-commit-demo") {
+            hideSheet(true);
+            closeArchiveModal(true);
+            switchTab("tab-studio");
+            state.draftCommitted = false;
+            performCommit();
+          }
+        });
+      });
+
+      // --- Expose Prototype Bridge for Character Atelier Module ---
+      window.AppProto = {
+        state,
+        triggerHaptic,
+        showToast,
+        switchTab,
+        playClickTone,
+        setStatusBarLight,
+        renderStudio,
+        renderCreateOutfits,
+        renderDiaryTimeline,
+        showSheet,
+        hideSheet,
+        openCharSwitcherSheet,
+        setOdometerNumber,
+      };
+
+      // --- Bootstrap ---
+      syncUserAvatarUI();
+      setOdometerNumber(state.dayIndex);
+      renderStudio();
+      renderCreateOutfits();
+      renderDiaryTimeline();
+    })();
+  </script>
+  <script src="./character/gallery_index.js"></script>
+  <script src="./character/atelier.js"></script>
+</body>
+</html>

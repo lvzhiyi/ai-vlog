@@ -1,0 +1,51 @@
+{
+  "title": "day12_忍住奶茶的诱惑，迎接新伙伴",
+  "defaults": {
+    "voice": "Vivian"
+  },
+  "characters": {
+    "char_linxiaoxia_001": {
+      "name": "林小夏",
+      "look": "26岁东亚年轻女性，齐肩深棕色微乱锁骨发，淡素颜有自然皮肤纹理与轻微黑眼圈，戴细框银丝眼镜或偶尔不戴; wearing 洗水浅灰做旧宽松连帽卫衣，领口抽绳有一边长一边短"
+    }
+  },
+  "shots": [
+    {
+      "id": 1,
+      "image": "Smartphone front-camera 9:16 vertical selfie shot of {char_linxiaoxia_001}. Close-up selfie video, low angle shot with slight phone lens distortion. Lin Xiaoxia at her wooden desk in the quiet Shanghai apartment, surrounded by scattered art supplies. Window light is dim grey, contrast with warm desk lamp glow. She looks tired but composed.",
+      "characters": [
+        "char_linxiaoxia_001"
+      ],
+      "line": "今天又是把客户稿子推翻的节奏……讲真，真的有点想给自己放纵一下。那个甜的东西啊。算了先这样吧。",
+      "voice": "Vivian",
+      "emotion": "自然松弛",
+      "duration": 9.0,
+      "motion": "{char_linxiaoxia_001} speaks naturally into the front phone camera, subtle handheld selfie shake, natural blinking and breathing, slight head tilt",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    },
+    {
+      "id": 2,
+      "image": "POV shot looking down at the messy desk surface. A package box sits beside a steaming ceramic mug (hand-thrown blue spot mug). Her hand reaches out to pick up the mug. The background is slightly blurred.",
+      "characters": [],
+      "line": "不过，成年人的快乐啊，好像真的都是自己找补的。",
+      "voice": "Vivian",
+      "emotion": "自然松弛",
+      "duration": 7.0,
+      "motion": "First-person POV handheld smartphone camera movement, gentle natural micro-shake, subtle realistic ambient motion in frame",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    },
+    {
+      "id": 3,
+      "image": "Smartphone front-camera 9:16 vertical selfie shot of {char_linxiaoxia_001}. Quick return to selfie shot. She holds up the mug, looking at the camera with a small, peaceful smile. The desk lamp provides warm rim lighting.",
+      "characters": [
+        "char_linxiaoxia_001"
+      ],
+      "line": "至少今天没破戒，这就够了。",
+      "voice": "Vivian",
+      "emotion": "自然松弛",
+      "duration": 5.0,
+      "motion": "{char_linxiaoxia_001} speaks naturally into the front phone camera, subtle handheld selfie shake, natural blinking and breathing, slight head tilt",
+      "scene_description": "上海老小区改造卧室，原木色凌乱书桌，桌上有显示器、素描本、暖黄色台灯，背景有绿萝和微微泛黄的白墙"
+    }
+  ]
+}

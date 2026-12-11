@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" fill="none">
+  <defs>
+    <radialGradient id="floorAo" cx="50%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#0D1520" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#1E74D2" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#F5F7FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tiBody" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8C95A2"/>
+      <stop offset="18%" stop-color="#DCE2EA"/>
+      <stop offset="36%" stop-color="#F8FAFC"/>
+      <stop offset="54%" stop-color="#A8B1BE"/>
+      <stop offset="76%" stop-color="#E4E9F0"/>
+      <stop offset="92%" stop-color="#8D96A3"/>
+      <stop offset="100%" stop-color="#707885"/>
+    </linearGradient>
+    <linearGradient id="tiRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B8C2CE"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#9BA4B2"/>
+    </linearGradient>
+    <linearGradient id="glassTop" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#E8F4FF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#C7E4FF" stop-opacity="0.62"/>
+    </linearGradient>
+    <radialGradient id="blueGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8FD2FF" stop-opacity="0.58"/>
+      <stop offset="65%" stop-color="#6EC0FF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#6EC0FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8FD2FF" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#6EC0FF" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <!-- Ambient Occlusion Shadow -->
+  <ellipse cx="300" cy="212" rx="236" ry="52" fill="url(#floorAo)"/>
+  <!-- Brushed Titanium Cylinder Base -->
+  <path d="M126 154 L126 196 C126 218 204 236 300 236 C396 236 474 218 474 196 L474 154 Z" fill="url(#tiBody)"/>
+  <!-- Base Bottom Rim Highlight -->
+  <path d="M126 194 C126 216 204 234 300 234 C396 234 474 216 474 194" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.2"/>
+  <!-- Top Titanium Step -->
+  <ellipse cx="300" cy="154" rx="174" ry="38" fill="url(#tiRim)"/>
+  <ellipse cx="300" cy="154" rx="162" ry="33" fill="#CBD3DD"/>
+  <!-- Frosted Glass Disc Sidewall -->
+  <path d="M138 134 L138 148 C138 166 210 181 300 181 C390 181 462 166 462 148 L462 134 Z" fill="url(#glassEdge)" fill-opacity="0.78"/>
+  <!-- Frosted Glass Disc Top -->
+  <ellipse cx="300" cy="134" rx="162" ry="33" fill="url(#glassTop)" stroke="#FFFFFF" stroke-opacity="0.92" stroke-width="1.6"/>
+  <!-- Sky Blue Rim Reflection & Inner Core Glow -->
+  <ellipse cx="300" cy="136" rx="134" ry="25" fill="url(#blueGlow)"/>
+  <path d="M168 128 C210 112 315 108 394 119" stroke="#FFFFFF" stroke-opacity="0.88" stroke-width="2" stroke-linecap="round"/>
+  <path d="M174 148 C228 160 356 162 430 144" stroke="#8FD2FF" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

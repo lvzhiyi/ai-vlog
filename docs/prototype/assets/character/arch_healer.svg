@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="none">
+  <defs>
+    <radialGradient id="s4" cx="50%" cy="76%" r="44%">
+      <stop offset="0%" stop-color="#FFD49A" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#8FD2FF" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#F5F7FA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloudGrad" x1="20%" y1="10%" x2="80%" y2="95%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F2F6FC"/>
+      <stop offset="100%" stop-color="#DCE8F8"/>
+    </linearGradient>
+    <radialGradient id="cloudGlow" cx="50%" cy="80%" r="55%">
+      <stop offset="0%" stop-color="#FFE6BF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="300" height="300" fill="#F5F7FA"/>
+  <ellipse cx="150" cy="228" rx="92" ry="24" fill="url(#s4)"/>
+  <!-- Matte Cloud Nightlight -->
+  <path d="M96 196 C72 196 58 178 58 158 C58 138 74 123 94 122 C100 94 124 76 154 76 C186 76 210 98 214 126 C232 128 246 144 246 162 C246 182 230 196 208 196 Z" fill="url(#cloudGrad)" stroke="#FFFFFF" stroke-width="2.5"/>
+  <path d="M96 196 C72 196 58 178 58 158 C58 138 74 123 94 122 C100 94 124 76 154 76 C186 76 210 98 214 126 C232 128 246 144 246 162 C246 182 230 196 208 196 Z" fill="url(#cloudGlow)"/>
+  <path d="M122 98 C134 86 156 83 174 90" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="4" stroke-linecap="round"/>
+</svg>
