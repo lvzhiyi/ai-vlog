@@ -51,7 +51,7 @@ cd backend
 test -f .env || cp .env.example .env
 uv sync --frozen --python 3.12
 npm ci && npm run build
-node --env-file=.env --env-file=.deploy.env dist/main.js
+npm run start
 ```
 
 真实渲染时，云端 TTS 会按分镜生成台词音轨，AI Studio 将这些音轨与动态镜头合成，云端合成失败时任务会报告失败。无台词的镜头保留环境音或静音。

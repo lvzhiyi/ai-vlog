@@ -15,30 +15,18 @@ class _StudioSkeleton extends StatelessWidget {
             padding: _inset,
             child: Column(
               children: [
-                const Bone(width: 50, height: 50, uniRadius: 25),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: scaler.scale(18),
-                  child: const Center(
-                    child: Bone(width: 100, height: 10, uniRadius: 5),
+                _StudioCover(
+                  details: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Bone(width: 68, height: 16, uniRadius: 5),
+                      const SizedBox(height: 8),
+                      Bone(width: 126, height: scaler.scale(42), uniRadius: 8),
+                      const SizedBox(height: 8),
+                      const Bone(width: 140, height: 12, uniRadius: 5),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  height: scaler.scale(20),
-                  child: const Center(
-                    child: Bone(width: 196, height: 10, uniRadius: 5),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: scaler.scale(54),
-                  child: Center(
-                    child: Bone(
-                      width: scaler.scale(148),
-                      height: scaler.scale(38),
-                      uniRadius: 10,
-                    ),
-                  ),
+                  portrait: const Bone(height: 100, uniRadius: 16),
                 ),
                 const SizedBox(height: 10),
                 Container(
@@ -98,9 +86,9 @@ class _StudioSkeleton extends StatelessWidget {
                 const SizedBox(height: 16),
                 const Row(
                   children: [
-                    Expanded(child: Bone(height: 48, uniRadius: 24)),
+                    Expanded(flex: 3, child: Bone(height: 48, uniRadius: 24)),
                     SizedBox(width: 10),
-                    Expanded(child: Bone(height: 48, uniRadius: 24)),
+                    Expanded(flex: 2, child: Bone(height: 48, uniRadius: 24)),
                   ],
                 ),
               ],

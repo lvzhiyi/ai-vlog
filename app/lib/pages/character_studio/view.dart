@@ -84,34 +84,59 @@ class CharacterStudioView extends StatelessWidget {
               if (viewModel.errorMessage != null)
                 Padding(
                   padding: _inset,
-                  child: Column(
-                    children: [
-                      const Icon(LucideIcons.cloudOff, color: _muted),
-                      const SizedBox(height: 8),
-                      Text(
-                        viewModel.errorMessage!,
-                        textAlign: TextAlign.center,
-                      ),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TextButton(
-                            onPressed: viewModel.isLoading ? null : refresh,
-                            child: const Text('重试连接'),
+                          const Icon(
+                            LucideIcons.cloudOff,
+                            color: AppTokens.muted,
                           ),
-                          TextButton(
-                            onPressed: viewModel.isLoading
-                                ? null
-                                : () => showServerConfigSheet(
-                                    context,
-                                    onSaved: refresh,
-                                  ),
-                            child: const Text('配置后端地址'),
+                          const SizedBox(height: 12),
+                          const Text(
+                            '暂时无法读取角色档案',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            '请检查服务连接后重试。',
+                            style: TextStyle(color: AppTokens.muted),
+                          ),
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: const Text(
+                              '错误详情',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                            children: [SelectableText(viewModel.errorMessage!)],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              FilledButton(
+                                onPressed: viewModel.isLoading ? null : refresh,
+                                child: const Text('重试连接'),
+                              ),
+                              TextButton(
+                                onPressed: viewModel.isLoading
+                                    ? null
+                                    : () => showServerConfigSheet(
+                                        context,
+                                        onSaved: refresh,
+                                      ),
+                                child: const Text('配置后端地址'),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               if (c != null) ...[
@@ -130,6 +155,7 @@ class CharacterStudioView extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
+                        flex: 3,
                         child: TactileButton(
                           label: '拍今日 Vlog',
                           icon: LucideIcons.video,
@@ -139,6 +165,7 @@ class CharacterStudioView extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
+                        flex: 2,
                         child: TactileButton(
                           label: 'AI 提案',
                           icon: LucideIcons.sparkles,
@@ -300,47 +327,40 @@ class _StudioHeroState extends State<_StudioHero> {
               ),
             ),
           );
-    final avatar = GestureDetector(
-      onTap: widget.onEditAvatar,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [AppTokens.shadow],
+    final portrait = Semantics(
+      button: true,
+      label: '更换角色形象',
+      child: Material(
+        color: AppTokens.ice,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(
+              child: resolveApiUrl(heroUrl) != null
+                  ? AppNetworkImage(
+                      url: heroUrl!,
+                      fit: BoxFit.cover,
+                      fallback: fallbackAvatar,
+                    )
+                  : fallbackAvatar,
             ),
-            clipBehavior: Clip.antiAlias,
-            child: resolveApiUrl(heroUrl) != null
-                ? AppNetworkImage(
-                    url: heroUrl!,
-                    fit: BoxFit.cover,
-                    fallback: fallbackAvatar,
-                  )
-                : fallbackAvatar,
-          ),
-          Positioned(
-            right: -2,
-            bottom: -2,
-            child: Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xffe5e7eb)),
-              ),
-              child: const Icon(
-                LucideIcons.pencil,
-                size: 10.5,
-                color: AppTokens.ink,
+            const Positioned(
+              bottom: 6,
+              right: 6,
+              child: CircleAvatar(
+                radius: 11,
+                backgroundColor: Colors.white,
+                child: Icon(LucideIcons.pencil, size: 12, color: AppTokens.ink),
               ),
             ),
-          ),
-        ],
+            Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: widget.onEditAvatar),
+            ),
+          ],
+        ),
       ),
     );
     return Padding(
@@ -348,56 +368,48 @@ class _StudioHeroState extends State<_StudioHero> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: avatar),
-          const SizedBox(height: 8),
-          Text(
-            [
-              c.name,
-              '${c.city} ${c.temperatureC}°',
-            ].where((s) => s.isNotEmpty).join(' · '),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: _muted, fontSize: 12.5),
-          ),
-          if (c.occupation.trim().isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              c.occupation,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 12.5,
-                height: 1.45,
-              ),
-            ),
-          ],
-          const SizedBox(height: 6),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 360),
-            transitionBuilder: (child, animation) => AnimatedBuilder(
-              animation: animation,
-              child: child,
-              builder: (context, child) => Opacity(
-                opacity: animation.value,
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, .0015)
-                    ..rotateX((1 - animation.value) * math.pi / 2),
-                  child: child,
+          _StudioCover(
+            portrait: portrait,
+            details: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-            ),
-            child: Text(
-              'Day ${c.currentDayIndex}',
-              key: ValueKey(c.currentDayIndex),
-              style: const TextStyle(
-                color: AppTokens.ink,
-                fontSize: 48,
-                height: 1.12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: -1.45,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Day ${c.currentDayIndex}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 42,
+                      height: 1.1,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -1.5,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  [
+                    '${c.city} ${c.temperatureC}°',
+                    c.occupation,
+                  ].where((s) => s.trim().isNotEmpty).join(' · '),
+                  style: const TextStyle(
+                    color: Color(0xffc7d9e5),
+                    fontSize: 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 10),
@@ -486,6 +498,34 @@ class _StudioHeroState extends State<_StudioHero> {
   }
 }
 
+class _StudioCover extends StatelessWidget {
+  const _StudioCover({required this.details, required this.portrait});
+  final Widget details;
+  final Widget portrait;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff172833), Color(0xff304b59)],
+      ),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(child: details),
+          const SizedBox(width: 12),
+          SizedBox(width: 80, height: 100, child: portrait),
+        ],
+      ),
+    ),
+  );
+}
+
 class _StudioActionGrid extends StatelessWidget {
   const _StudioActionGrid({required this.children});
   final List<Widget> children;
@@ -565,9 +605,9 @@ class _SectionHeading extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-              color: _muted,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              color: AppTokens.ink,
             ),
           ),
         ),

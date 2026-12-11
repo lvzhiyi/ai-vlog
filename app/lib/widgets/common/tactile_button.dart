@@ -34,8 +34,16 @@ class _TactileButtonState extends State<TactileButton> {
       onPointerCancel: (_) => setState(() => pressed = false),
       behavior: HitTestBehavior.opaque,
       child: AnimatedScale(
-        scale: pressed ? 0.97 : 1,
-        duration: const Duration(milliseconds: 110),
+        scale:
+            pressed &&
+                widget.onTap != null &&
+                !MediaQuery.disableAnimationsOf(context)
+            ? 0.97
+            : 1,
+        curve: Curves.easeOutCubic,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 110),
         child: Opacity(
           opacity: widget.onTap == null ? 0.45 : 1,
           child: DecoratedBox(

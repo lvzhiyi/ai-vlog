@@ -28,6 +28,11 @@ class AmbientMistScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final navHeight = math.max(
+      52.0,
+      28 + MediaQuery.textScalerOf(context).scale(15),
+    );
     final topSurface = Color.alphaBlend(tint, AppTokens.canvas);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: index == 2
@@ -39,17 +44,15 @@ class AmbientMistScaffold extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               AnimatedContainer(
-                duration: const Duration(milliseconds: 380),
+                duration: reducedMotion
+                    ? Duration.zero
+                    : const Duration(milliseconds: 200),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: const [0, .40, 1],
-                    colors: [
-                      topSurface,
-                      AppTokens.canvas,
-                      AppTokens.canvas,
-                    ],
+                    colors: [topSurface, AppTokens.canvas, AppTokens.canvas],
                   ),
                 ),
               ),
@@ -79,7 +82,7 @@ class AmbientMistScaffold extends StatelessWidget {
                   bottom: 0,
                   child: AmbientGlassBar(
                     top: false,
-                    height: 64 + safe.bottom,
+                    height: navHeight + 12 + safe.bottom,
                     surfaceColor: AppTokens.canvas,
                     child: SafeArea(
                       top: false,
@@ -89,14 +92,16 @@ class AmbientMistScaffold extends StatelessWidget {
                           builder: (context, box) => Stack(
                             children: [
                               AnimatedAlign(
-                                duration: const Duration(milliseconds: 280),
-                                curve: Curves.easeOutBack,
+                                duration: reducedMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 160),
+                                curve: Curves.easeOutCubic,
                                 alignment: Alignment(-1.0 + (index * 2 / 3), 0),
                                 child: Container(
                                   width: box.maxWidth / 4,
-                                  height: 52,
+                                  height: navHeight,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: .90),
+                                    color: AppTokens.ice,
                                     borderRadius: BorderRadius.circular(99),
                                     boxShadow: const [AppTokens.shadow],
                                   ),
@@ -139,6 +144,9 @@ class AmbientMistScaffold extends StatelessWidget {
                                                 ['主页', '角色', '拍摄', '日记'][i],
                                                 style: TextStyle(
                                                   fontSize: 11,
+                                                  color: i == index
+                                                      ? AppTokens.ink
+                                                      : AppTokens.muted,
                                                   fontWeight: i == index
                                                       ? FontWeight.bold
                                                       : FontWeight.normal,
@@ -180,7 +188,7 @@ class AmbientGlassBar extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) {
-    final total = math.max(height + (top ? 24.0 : 36.0), 124.0);
+    final total = height + (top ? 18.0 : 24.0);
     return SizedBox(
       height: total,
       child: Stack(

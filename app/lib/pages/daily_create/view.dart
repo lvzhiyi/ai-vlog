@@ -1021,7 +1021,7 @@ class _ModeSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 134,
+    width: 148,
     child: Material(
       color: Colors.white.withValues(alpha: .56),
       shape: const StadiumBorder(side: BorderSide(color: Colors.white70)),
@@ -1036,17 +1036,21 @@ class _ModeSwitch extends StatelessWidget {
                   button: true,
                   child: Material(
                     shape: const StadiumBorder(),
-                    color: mode == value ? Colors.white : Colors.transparent,
+                    color: mode == value ? AppTokens.ink : Colors.transparent,
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: () => onChanged(value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
+                      onTap: () {
+                        if (mode != value) onChanged(value);
+                      },
+                      child: Container(
+                        alignment: Alignment.center,
+                        constraints: const BoxConstraints(minHeight: 44),
                         child: Text(
                           label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
+                            color: mode == value ? Colors.white : AppTokens.ink,
                             height: 1.5,
                             fontWeight: mode == value
                                 ? FontWeight.w600
