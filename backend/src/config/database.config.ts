@@ -5,6 +5,8 @@ import { RenderJobType1780000000001 } from '../database/migrations/1780000000001
 import { RenderJobRequest1780000000002 } from '../database/migrations/1780000000002-render-job-request';
 import { RenderQueueIndex1780000000003 } from '../database/migrations/1780000000003-render-queue-index';
 
+import { RenderUsage1780000000004 } from '../database/migrations/1780000000004-render-usage';
+
 export function databaseConfig(): DataSourceOptions {
   if (!process.env.MYSQL_PASSWORD) throw new Error('MYSQL_PASSWORD is required');
   return {
@@ -18,7 +20,7 @@ export function databaseConfig(): DataSourceOptions {
     charset: 'utf8mb4',
     timezone: 'Z',
     entities: Object.values(entities),
-    migrations: [InitialSchema1780000000000, RenderJobType1780000000001, RenderJobRequest1780000000002, RenderQueueIndex1780000000003],
+    migrations: [InitialSchema1780000000000, RenderJobType1780000000001, RenderJobRequest1780000000002, RenderQueueIndex1780000000003, RenderUsage1780000000004],
     migrationsTransactionMode: 'none',
     synchronize: false,
   };

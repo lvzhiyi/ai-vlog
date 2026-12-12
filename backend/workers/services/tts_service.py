@@ -17,6 +17,7 @@ from typing import Any
 import httpx
 
 from workers.config import Settings
+from workers.services import storage
 from workers.services.asset_library import resolve_character_asset_url_to_path
 
 DEFAULT_VOICE_PARAMS: dict[str, Any] = {
@@ -347,7 +348,7 @@ class TTSService:
             target_provider = "mock"
 
         ref_path = resolve_character_asset_url_to_path(self.settings.assets_dir, ref_audio_uri)
-        ref_sig = f"{ref_path.name}:{ref_path.stat().st_mtime_ns}" if ref_path else ""
+        ref_sig = storage.checksum(ref_path) if ref_path else ""
 
         cache_payload = json.dumps(
             {
@@ -369,7 +370,7 @@ class TTSService:
 
         provider_used = target_provider
         fallback_used = False
-        if not out_file.is_file():
+        if not storage.fetch("assets", self.settings.assets_dir, out_file):
             audio_bytes: bytes | None = None
             audio_ext = ".wav"
             if target_provider != "mock":
@@ -419,6 +420,7 @@ class TTSService:
                 staged = Path(tmp) / out_file.name
                 staged.write_bytes(audio_bytes)
                 staged.replace(out_file)
+            storage.publish("assets", self.settings.assets_dir, out_file)
 
         wav_bytes = out_file.read_bytes()
         return {

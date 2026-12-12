@@ -6,9 +6,32 @@ Vlog Worker 调用 Studio Engine 的 images、audio、i2v、subtitle、video 阶
 
 默认 VIDEO_PROVIDER=studio。AI_STUDIO_ENGINE_DIR 指向含有 .venv、config.toml、studio 和 workflows 的 engine 目录。实际视频模型由 config.toml 的 [i2v] 决定。当前安装版本的本地实现是 ltx_mlx，适用于 Apple Silicon。Linux NVIDIA 主机仅安装 ComfyUI 不能运行这套本地视频配置。需要另接兼容的图生视频适配器或在引擎中增加对应实现。
 
+## fal.ai 可灵 2.6 Pro
+
+确认有素材外发授权和可用的 fal API 余额后，在 Worker 配置下列变量并重启。API 端同样要设置 RENDER_BACKEND=ai_studio（Compose 在 backend/.deploy.env 设置）。密钥仅在运行环境中提供，不要写入仓库。
+
+    RENDER_BACKEND=ai_studio
+    VIDEO_PROVIDER=fal_kling
+    VIDEO_MODEL=fal-ai/kling-video/v2.6/pro/image-to-video
+    FAL_KEY=<运行时密钥>
+
+VIDEO_MODEL 留空也会使用上述模型。无需 VIDEO_ADAPTER 或 Studio Server。仍需 Studio Engine 和本地出图能力。仅向 fal 上传单镜头 PNG 首帧、画面与动作提示词及生成参数。使用原有 TTS 和字幕，关闭模型原生音频。首帧上限 5 MiB，输出 MP4 下载上限 256 MiB。镜头不超过 5 秒请求 5 秒，超过 5 秒请求 10 秒，超过 10 秒需拆分。费用按供应商实际账单核对，未回传金额时数据库记录为未知。
+
+已取得任务 ID 时，重新生成会查询原任务。若请求已发出但没有拿到 ID，自动重提会被阻止。管理员在 fal 控制台核对记录，确认该日记没有正在执行的任务后，在 backend 目录执行以下命令之一。镜头键是 shot-cache 下对应日记目录中状态为 submitting 的 64 位文件名（去掉 .json）。使用与 Worker 相同的存储配置。
+
+    uv run --frozen python -m scripts.recover_fal ENTRY_ID KEY --task-id FAL_REQUEST_ID
+
+仅当确认 fal 未创建该任务时才允许下一次重新提交，可能产生费用。
+
+    uv run --frozen python -m scripts.recover_fal ENTRY_ID KEY --confirmed-absent
+
+命令只更新记录。再从 App 发起一次生成。切回本地时将 VIDEO_PROVIDER 恢复为 studio。
+
+参考 [Kling 模型接口](https://fal.ai/models/fal-ai/kling-video/v2.6/pro/image-to-video/api) 和 [fal 队列](https://docs.fal.ai/model-apis/model-endpoints/queue)。
+
 ## 外部适配器
 
-在 backend/.env 设置以下值并重启后端。下面是占位示例，仓库没有包含付费供应商实现。
+在 backend/.env 设置以下值并重启后端。下面是接入其他供应商的占位示例。
 
     VIDEO_PROVIDER=adapter
     VIDEO_MODEL=provider/model-version
@@ -26,6 +49,6 @@ Vlog Worker 调用 Studio Engine 的 images、audio、i2v、subtitle、video 阶
 
 ## 数据与验证
 
-SHOT_CACHE_DIR 默认在 backend/data/shot-cache，按日记隔离。请放在私有持久卷，禁止公开提供下载。保留任务状态和费用记录，清理时先确认没有待恢复任务。费用来自适配器，不能作为结算凭据。当前依赖渲染队列串行写入。常规本地失败会保存可解码的已完成镜头，强制终止本地进程可能丢失本批进度。
+SHOT_CACHE_DIR 默认在 backend/data/shot-cache，按日记隔离。请放在私有持久卷，禁止公开提供下载。保留任务状态和费用记录，清理时先确认没有待恢复任务。费用来自适配器，不能作为结算凭据。每篇日记由一个 Worker 写入。启用[对象存储](media_storage.md)后会同步镜头状态和片段。常规本地失败会保存可解码的已完成镜头，强制终止本地进程可能丢失本批进度。
 
 在 backend 下使用 TEST_STUDIO_ENGINE_DIR=/path/to/engine .venv/bin/python -m pytest tests/test_shot_video.py -q 可运行真实 CLI 合成测试。测试提供预制首帧和视频片段，不调用外部模型。

@@ -45,6 +45,11 @@ export class EntryController {
     return this.entries.commit(id, dto?.expected_diary_version);
   }
 
+  @Get('characters/:characterId/quota')
+  quota(@Param('characterId') id: string) {
+    return this.entries.quota(id);
+  }
+
   @Get('jobs/:id')
   job(@Param('id') id: string) {
     return this.entries.job(id);

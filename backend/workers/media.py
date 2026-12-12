@@ -3,9 +3,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from workers.errors import WorkerError
-
 from workers.config import get_settings
+from workers.errors import WorkerError
+from workers.services import storage
 from workers.schemas import VoiceCatalogResponse, VoicePreviewRequest
 from workers.services.asset_library import (
     CHAR_REF_CATEGORIES,
@@ -20,6 +20,16 @@ from workers.services.tts_service import TTSService, list_voice_catalog
 
 def handle(operation: str, payload: dict[str, Any]) -> Any:
     settings = get_settings()
+    if operation == "export_file":
+        entry_id, filename = payload["id"], payload["filename"]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", entry_id) or not re.fullmatch(
+            r"preview[.]mp4|keyframes/shot_[0-9]{2}[.]png", filename
+        ):
+            raise WorkerError(404, "媒体文件不存在")
+        target = settings.exports_dir / entry_id / filename
+        if not storage.fetch("exports", settings.exports_dir, target):
+            raise WorkerError(404, "媒体文件不存在")
+        return str(target.resolve())
     if operation in ("list_assets", "asset_file"):
         collection = payload["collection"]
         folder, categories = {
@@ -67,7 +77,7 @@ def handle(operation: str, payload: dict[str, Any]) -> Any:
             raise WorkerError(404, "试听音频不存在")
         base = (settings.assets_dir / "voice_previews").resolve()
         target = (base / filename).resolve()
-        if not target.is_relative_to(base) or not target.is_file():
+        if not target.is_relative_to(base) or not storage.fetch("assets", settings.assets_dir, target):
             raise WorkerError(404, "试听音频不存在")
         return str(target)
     raise ValueError(f"Unknown media operation: {operation}")

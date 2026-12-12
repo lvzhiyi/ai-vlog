@@ -1,4 +1,5 @@
 import { RedisService } from '../core/redis.service';
+import { pricing, recordCost, reserve, settle, usage } from './render-usage';
 import { RenderQueue } from './render-queue';
 import {
   ConflictException, Injectable, Logger, NotFoundException,
@@ -45,6 +46,7 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async onApplicationBootstrap() {
+    pricing();
     const mode = process.env.RENDER_MODE || 'embedded';
     if (mode === 'api') return;
     if (!['embedded', 'worker'].includes(mode)) throw new Error('Invalid RENDER_MODE');
@@ -150,7 +152,8 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async enqueue(id: string, kind: RenderKind, dto?: RenderDto) {
-    const job = await this.db.transaction(async manager => {
+    // Read the latest balance after acquiring the character lock.
+    const job = await this.db.transaction('READ COMMITTED', async manager => {
       const entry = await this.entry(id, manager, true);
       const requestId = dto?.request_id?.toLowerCase() ?? null;
       if (requestId) {
@@ -176,17 +179,24 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
         entry.status = 'rendering';
         await manager.save(entry);
       }
-      return manager.save(manager.create(RenderJobEntity, {
+      const created = await manager.save(manager.create(RenderJobEntity, {
         entry_id: id, job_type: kind, request_id: requestId, backend: renderBackend,
         status: 'queued', progress: 5, stage_message: kind === 'keyframes' ? '已加入首帧预览队列…' : '已加入渲染队列…',
         output_video_url: null, error_message: null,
       }));
+      await reserve(manager, entry.character_id, created.id, kind);
+      return created;
     });
     if (job.status === 'queued') {
       this.queue.wake();
       void this.redis.notifyRender().catch(() => this.logger.warn('渲染通知失败，等待队列轮询'));
     }
     return jobResponse(job);
+  }
+
+  async quota(characterId: string) {
+    await this.character(characterId);
+    return usage(this.db.manager, characterId);
   }
 
   async job(id: string) {
@@ -219,7 +229,7 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
           job.progress = Math.max(job.progress, Math.min(progress, 99));
           job.stage_message = message.slice(0, 250);
           await manager.save(job);
-        },
+        }, event => recordCost(manager, job.id, event),
       );
       await manager.transaction(async tx => {
         const entry = await this.entry(job.entry_id, tx, true);
@@ -239,6 +249,7 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
         job.progress = 100;
         job.stage_message = keyframes ? '分镜首帧预览已生成' : '渲染完成，可以回看并确认写入角色日记';
         await tx.save(entry);
+        await settle(tx, job.id, 'spent');
         await tx.save(job);
       });
     } catch (error) {
@@ -246,6 +257,7 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
       job.stage_message = keyframes ? '首帧预览生成异常' : '渲染遇到异常';
       job.error_message = error instanceof Error ? error.message : String(error);
       await manager.transaction(async tx => {
+        await settle(tx, job.id, 'released');
         if (!keyframes) {
           await tx.update(DiaryEntryEntity, { id: job.entry_id, status: 'rendering' }, { status: 'draft' });
         }
@@ -263,6 +275,9 @@ export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
     if (!keyframe && !entry.video_url) throw new NotFoundException('成片尚未生成');
     const root = resolve(process.env.EXPORTS_DIR || 'data/exports');
     const filename = keyframe ? `keyframes/shot_${String(index).padStart(2, '0')}.png` : 'preview.mp4';
+    if (process.env.STORAGE_PROVIDER === 's3') {
+      return this.worker.run<string>('media.export_file', { id: entry.id, filename });
+    }
     const missing = new NotFoundException(keyframe ? '分镜首帧尚未生成' : '成片文件不存在，请重新生成');
     try {
       const file = await realpath(resolve(root, entry.id, filename));

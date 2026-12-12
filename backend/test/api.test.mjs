@@ -108,6 +108,13 @@ test('Character profile, diary production and concurrent commit', options, async
   const render = await completedJob(entry, 'render', renderRequest);
   const repeatedRender = await json(`${entry}/render`, 202, 'POST', renderRequest);
   assert.equal(repeatedRender.id, render.id);
+  const quota = await json(`${charPath}/quota`);
+  assert.equal(quota.reserved, 0);
+  assert.equal(quota.spent, quota.render + quota.keyframes);
+  if (quota.remaining === 0 && quota.render > 0) {
+    await json(`entries/${sameDayDraft.id}/render`, 429, 'POST', { backend: 'mock', request_id: randomUUID() });
+    assert.equal((await json(`entries/${sameDayDraft.id}`)).status, 'draft');
+  }
   assert.equal(repeatedRender.status, 'completed');
   await json(`${entry}/render`, 409, 'POST', { ...renderRequest, backend: 'ai_studio' });
   const video = render.output_video_url;

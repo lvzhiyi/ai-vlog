@@ -81,7 +81,7 @@ def _run_studio_cli(
     args: list[str],
     on_progress: ProgressCallback | None = None,
 ) -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("STUDIO_", "VLOG_VIDEO_"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("STUDIO_", "VLOG_VIDEO_", "AWS_", "S3_", "FAL_"))}
     env.update(PYTHONPATH=str(work), HF_HUB_OFFLINE="1", UV_OFFLINE="1")
     process = subprocess.Popen(
         [str(python), "-m", "studio.cli", *args],
@@ -263,6 +263,9 @@ def render_preview(
     from workers.services.shot_video import LocalShotStore, generate_clips
 
     settings = get_settings()
+    if settings.video_provider == "fal_kling":
+        from workers.services.fal_kling import check_config
+        check_config(settings)
     if settings.video_provider == "adapter":
         adapter = Path(settings.video_adapter)
         if not (settings.video_model.strip() and adapter.is_absolute()

@@ -1,4 +1,5 @@
 import { HttpException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import type { CostEvent } from '../entry/render-usage';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -8,7 +9,8 @@ import { resolve } from 'node:path';
 export class PythonWorkerService {
   private readonly logger = new Logger(PythonWorkerService.name);
 
-  run<T>(operation: string, payload: object, onProgress?: (progress: number, message: string) => Promise<void>): Promise<T> {
+  run<T>(operation: string, payload: object, onProgress?: (progress: number, message: string) => Promise<void>,
+         onCost?: (event: CostEvent) => Promise<void>): Promise<T> {
     const localPython = resolve('.venv/bin/python');
     const python = process.env.PYTHON_BIN || (existsSync(localPython) ? localPython : 'python3');
     return new Promise((accept, reject) => {
@@ -22,7 +24,10 @@ export class PythonWorkerService {
       let progressWrites = Promise.resolve();
       let progressError: unknown;
       createInterface({ input: child.stderr }).on('line', line => {
-        if (onProgress && line.startsWith('@@progress ')) {
+        if (onCost && line.startsWith('@@cost ')) {
+          progressWrites = progressWrites.then(() => onCost(JSON.parse(line.slice(7))))
+            .catch(error => { progressError = error; });
+        } else if (onProgress && line.startsWith('@@progress ')) {
           try {
             const update = JSON.parse(line.slice(11));
             progressWrites = progressWrites.then(() => onProgress(update.progress, update.message))

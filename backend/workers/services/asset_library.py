@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from workers.services import storage
+
 CHAR_REF_CATEGORIES: tuple[str, ...] = ("face", "styling")
 OUTFIT_CATEGORIES: tuple[str, ...] = (
     "春",
@@ -275,6 +277,7 @@ def save_character_asset_bytes(
         staged = Path(tmp) / filename
         staged.write_bytes(data)
         staged.replace(target)
+    storage.publish("assets", assets_dir, target)
     return target, f"/api/v1/characters/{character_id}/assets/{filename}"
 
 
@@ -305,7 +308,7 @@ def resolve_character_asset_url_to_path(assets_dir: Path | None, uri: str | None
             return None
         base = (assets_dir / "characters" / char_id).resolve()
         candidate = (base / filename).resolve()
-        if candidate.is_relative_to(base) and candidate.is_file():
+        if candidate.is_relative_to(base) and storage.fetch("assets", assets_dir, candidate):
             return candidate
         return None
     if text.startswith(("oss://", "http://", "https://", "mock://")):
@@ -383,4 +386,5 @@ def save_character_audio_bytes(
         staged = Path(tmp) / filename
         staged.write_bytes(out_bytes)
         staged.replace(target)
+    storage.publish("assets", assets_dir, target)
     return target, f"/api/v1/characters/{character_id}/assets/{filename}"

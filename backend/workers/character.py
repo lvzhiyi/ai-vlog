@@ -6,10 +6,11 @@ import sys
 import re
 from pathlib import Path
 
-from workers.errors import WorkerError
 from pydantic import ValidationError
 
 from workers.config import get_settings
+from workers.errors import WorkerError
+from workers.services import storage
 from workers.schemas import (
     AssetRefBindRequest, CharacterCreateRequest, CharacterProfilePatchRequest,
     ContinuityPatchRequest, ExpressionGenerateRequest, OutfitRefBindRequest,
@@ -35,7 +36,7 @@ def _asset_path(settings, char_id, filename):
     if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", char_id) and re.fullmatch(r"[A-Za-z0-9._-]{1,120}", filename) and ".." not in filename:
         base = (settings.assets_dir / "characters" / char_id).resolve()
         path = (base / filename).resolve()
-        if path.is_relative_to(base) and path.is_file():
+        if path.is_relative_to(base) and storage.fetch("assets", settings.assets_dir, path):
             return {"path": str(path), "mime": MIME_BY_EXT.get(path.suffix.lower(), "application/octet-stream")}
     raise WorkerError(404, "资产文件不存在")
 

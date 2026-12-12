@@ -5,6 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +30,8 @@ class Settings(BaseSettings):
     render_backend: Literal["mock", "ai_studio"] = "mock"
     ai_studio_engine_dir: str = "/Users/lv/work/AI/ai-studio/engine"
 
-    video_provider: Literal["studio", "adapter"] = "studio"
+    video_provider: Literal["studio", "adapter", "fal_kling"] = "studio"
+    fal_key: SecretStr = SecretStr("")
     video_adapter: str = ""
     video_model: str = ""
     shot_cache_dir: Path = BACKEND_DIR / "data" / "shot-cache"
@@ -44,6 +46,11 @@ class Settings(BaseSettings):
     tts_fallback_to_mock: bool = True
 
     prompt_md_path: Path = REPO_ROOT / "prompts" / "daily_vlog_director.md"
+    storage_provider: Literal["local", "s3"] = "local"
+    s3_bucket: str = ""
+    s3_prefix: str = "vlog"
+    s3_region: str = "us-east-1"
+    s3_endpoint_url: str = ""
     exports_dir: Path = BACKEND_DIR / "data" / "exports"
     assets_dir: Path = BACKEND_DIR / "data" / "assets"
     weather_sync_enabled: bool = True

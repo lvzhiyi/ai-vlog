@@ -33,7 +33,7 @@ Flutter 继续访问 `/api/v1`。MySQL 8.4 保存角色、日记与任务，Redi
 
 ### 渲染 Worker
 
-Compose 默认启动独立的 api 和 worker。API 只提交、查询首帧与视频任务。Worker 不监听 HTTP。两者共享 MySQL、Redis、素材、导出和镜头缓存目录。首次升级请先停旧版 API，避免旧版全局锁和新版日记锁同时运行。
+Compose 默认启动独立的 api 和 worker。API 只提交、查询首帧与视频任务。Worker 不监听 HTTP。两者共享 MySQL 和 Redis。默认共用本地媒体目录，也可使用[私有 S3 对象存储](docs/media_storage.md)。首次升级请先停旧版 API，避免旧版全局锁和新版日记锁同时运行。
 
 MySQL 持久化任务，Redis 发布唤醒通知。Worker 每 3 秒补查一次。每个执行槽在同一 MySQL 连接上持有对应日记的锁。连接断开后，其他 Worker 能接管 running 任务。执行语义是至少一次，外部付费服务仍需按请求 ID 去重。停止 Worker 时会等待正在执行的任务，强制终止可能丢失本批未保存的进度。
 
@@ -44,7 +44,7 @@ docker compose --env-file backend/.deploy.env up -d --scale worker=2 worker
 docker compose --env-file backend/.deploy.env logs -f worker
 ```
 
-宿主机运行时默认 embedded 模式兼容单进程启动。要独立运行，在 backend 目录用两个终端分别执行 `RENDER_MODE=api npm run start` 和 `npm run worker`。两端使用相同数据库、Redis、API 前缀和媒体路径。仅启动 api 时任务会排队，API 健康检查不代表 Worker 在线。多主机部署须先共享媒体目录。
+宿主机运行时默认 embedded 模式兼容单进程启动。要独立运行，在 backend 目录用两个终端分别执行 `RENDER_MODE=api npm run start` 和 `npm run worker`。两端使用相同数据库、Redis、API 前缀和存储配置。仅启动 api 时任务会排队，API 健康检查不代表 Worker 在线。多主机部署可选择共享媒体目录或 S3 模式。
 
 **目录**
 
@@ -101,3 +101,18 @@ flutter test
 python3 -m unittest discover -s tests
 ```
 # ai-vlog
+
+### 生成额度与成本
+
+API 读取 backend/.env 的 RENDER_DAILY_CREDITS（每角色每日额度，空值不限）、RENDER_VIDEO_CREDITS（每次成片默认 1）和 RENDER_KEYFRAME_CREDITS（首帧任务默认 0）。均使用非负整数。mock 与真实任务采用同一规则。没有账号或支付绑定，不能用作付费会员鉴权。
+
+GET /api/v1/characters/{characterId}/quota 返回 UTC 日期、daily_limit、render、keyframes、reserved、spent 和 remaining。不限额时 daily_limit 和 remaining 为 null。提交预留，成功结算，失败释放，按提交日记账。额度不足返回 429。相同 request_id 重试返回原任务。迁移前已在队列中的任务不补扣。
+
+第三方视频适配器的终态回报按请求 ID 去重，包含失败尝试。未提供有效金额和三字母币种时记为未知。只统计已收到的回报，进程异常可能造成漏记，需和供应商账单核对。未包含本地算力、LLM、TTS 或存储成本。管理员可在 MySQL 按模型和币种查看汇总。
+
+```sql
+SELECT model, currency, outcome, COUNT(*) AS attempts,
+       COUNT(*) - COUNT(amount) AS unknown_costs, SUM(amount) AS reported_cost
+FROM render_costs
+GROUP BY model, currency, outcome;
+```
