@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from textwrap import fill
 import tomllib
 from collections.abc import Callable
 from pathlib import Path
@@ -80,7 +81,7 @@ def _run_studio_cli(
     args: list[str],
     on_progress: ProgressCallback | None = None,
 ) -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("STUDIO_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("STUDIO_", "VLOG_VIDEO_"))}
     env.update(PYTHONPATH=str(work), HF_HUB_OFFLINE="1", UV_OFFLINE="1")
     process = subprocess.Popen(
         [str(python), "-m", "studio.cli", *args],
@@ -196,8 +197,8 @@ def render_expression_pack(
 
 
 def _prepare_cloud_narration(board: dict, audio_dir: Path) -> None:
-    from app.config import get_settings
-    from app.services.tts_service import TTSService
+    from workers.config import get_settings
+    from workers.services.tts_service import TTSService
 
     settings = get_settings()
     if settings.tts_provider == "mock":
@@ -219,13 +220,55 @@ def _prepare_cloud_narration(board: dict, audio_dir: Path) -> None:
         shot["duration"] = max(float(shot.get("duration") or 0), result["duration_sec"] + 0.15)
 
 
+def _srt_timestamp(seconds: float) -> str:
+    second, millis = divmod(round(seconds * 1000), 1000)
+    minute, second = divmod(second, 60)
+    hour, minute = divmod(minute, 60)
+    return f"{hour:02d}:{minute:02d}:{second:02d},{millis:03d}"
+
+
+def _mux_english_subtitles(out: Path, shots: list[dict]) -> Path:
+    timeline = json.loads((out / "timeline.json").read_text(encoding="utf-8"))
+    captions = []
+    for shot, beat in zip(shots, timeline, strict=True):
+        if not beat["speech"] or not beat["line"]:
+            continue
+        text = shot.get("subtitle_text") or beat["line"]
+        start = _srt_timestamp(beat["start"])
+        end = _srt_timestamp(beat["start"] + min(beat["speech"], beat["duration"]))
+        caption = fill(" ".join(text.split()), width=36, break_long_words=False, break_on_hyphens=False)
+        captions.append(f"{len(captions) + 1}\n{start} --> {end}\n{caption}\n")
+    if not captions:
+        raise RuntimeError("No timed narration was available for the English subtitles")
+    srt = out / "subtitles-en.srt"
+    srt.write_text("\n".join(captions), encoding="utf-8")
+    output = out / "preview-en.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-v", "error", "-i", str(out / "preview.mp4"), "-i", str(srt),
+        "-map", "0:v:0", "-map", "0:a:0", "-map", "1:0", "-c", "copy", "-c:s", "mov_text",
+        "-metadata:s:s:0", "language=eng", "-disposition:s:0", "default", "-movflags", "+faststart",
+        str(output),
+    ], check=True)
+    return output
+
+
 def render_preview(
     engine: Path,
     storyboard: dict,
     destination: Path,
     on_progress: ProgressCallback | None = None,
 ) -> list[int]:
-    """运行完整视频流水线（优先复用已通过的分镜首帧），验证并发布 preview.mp4。"""
+    """按阶段运行，允许替换图生视频，验证后发布 preview.mp4。"""
+    from workers.config import get_settings
+    from workers.services.shot_video import LocalShotStore, generate_clips
+
+    settings = get_settings()
+    if settings.video_provider == "adapter":
+        adapter = Path(settings.video_adapter)
+        if not (settings.video_model.strip() and adapter.is_absolute()
+                and adapter.is_file() and os.access(adapter, os.X_OK)):
+            raise ValueError("请配置 VIDEO_MODEL 和可执行的 VIDEO_ADAPTER 绝对路径")
+    store = LocalShotStore(settings.shot_cache_dir / destination.resolve().name)
     destination = destination.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination, prefix=".studio-") as tmp:
@@ -247,16 +290,34 @@ def render_preview(
                 if cached.is_file():
                     shutil.copyfile(cached, work_images / f"{shot_id:02d}.png")
 
-        _run_studio_cli(
-            python,
-            work,
-            ["--llm-mode", "local", "run", str(source), "--i2v", "--no-qa"],
-            on_progress=on_progress,
-        )
+        def run_stage(stage: str) -> None:
+            _run_studio_cli(
+                python, work,
+                ["--llm-mode", "local", "run", str(source), "--only", stage, "--no-qa"],
+                on_progress=on_progress,
+            )
+
+        if not shots or len({s["id"] for s in shots}) != len(shots):
+            raise ValueError("分镜为空或编号重复")
+        run_stage("images")
+        published_keyframes = _publish_keyframes(work_images, keyframes_dir, shots)
+        if len(published_keyframes) != len(shots):
+            raise RuntimeError("分镜首帧缺失")
+        run_stage("audio")
+        generate_clips(board, out, settings, store, run_stage, on_progress, config=work / "config.toml")
+        run_stage("subtitle")
+        subtitles = out / "subtitles.srt"
+        if not subtitles.read_text(encoding="utf-8").strip():
+            subtitles.unlink()  # FFmpeg cannot demux an empty subtitle file.
+        run_stage("video")
 
         if not shots or len(list((out / "clips").glob("*.mp4"))) != len(shots):
             raise RuntimeError("图生视频片段缺失，未发布预览")
-        preview = out / "preview.mp4"
+        preview = (
+            _mux_english_subtitles(out, shots)
+            if board.get("defaults", {}).get("language") == "en" and any(s.get("line") for s in shots)
+            else out / "preview.mp4"
+        )
         subprocess.run(
             [
                 "ffmpeg",
@@ -276,7 +337,6 @@ def render_preview(
             ],
             check=True,
         )
-        published_keyframes = _publish_keyframes(work_images, keyframes_dir, shots)
         with tempfile.TemporaryDirectory(dir=destination, prefix=".pub-") as pub_tmp:
             staged = Path(pub_tmp) / "preview.mp4"
             shutil.copyfile(preview, staged)

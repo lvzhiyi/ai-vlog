@@ -5,9 +5,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from app.config import get_settings
-from app.services.continuity import apply_continuity_diff, export_to_ai_studio_storyboard
-from app.services.director import DirectorService
+from workers.config import get_settings
+from workers.services.continuity import apply_continuity_diff, export_to_ai_studio_storyboard
+from workers.services.director import DirectorService
 
 
 def _progress(percent, message):
@@ -34,6 +34,7 @@ def _render(payload, keyframes_only):
         },
         default_voice=state.get("core_profile", {}).get("voice_anchor", {}).get("voice_id") or "Vivian",
         assets_dir=settings.assets_dir,
+        language="en" if settings.director_language == "en-US" else "zh",
     )
     storyboard_path = destination / "studio_storyboard.json"
     with tempfile.TemporaryDirectory(dir=destination) as temp:
@@ -42,12 +43,12 @@ def _render(payload, keyframes_only):
         board.write_text(json.dumps(storyboard, ensure_ascii=False, indent=2), encoding="utf8")
         board.replace(storyboard_path)
         if payload["backend"] == "ai_studio":
-            from app.services.local_studio import render_keyframes, render_preview
+            from workers.services.local_studio import render_keyframes, render_preview
 
             render = render_keyframes if keyframes_only else render_preview
             render(Path(settings.ai_studio_engine_dir), storyboard, destination, on_progress=_progress)
         else:
-            from app.services.mock_frames import _write_mock_keyframe_png
+            from workers.services.mock_frames import _write_mock_keyframe_png
 
             _progress(30, "正在输出分镜预览图…")
             for index, shot in enumerate(storyboard.get("shots", []), 1):
@@ -65,7 +66,7 @@ def _render(payload, keyframes_only):
                 manifest_path = staging / "mock_render_manifest.json"
                 manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf8")
                 manifest_path.replace(destination / manifest_path.name)
-                sample = Path(__file__).resolve().parents[1] / "app/assets/mock_preview.mp4"
+                sample = Path(__file__).resolve().parents[1] / "workers/assets/mock_preview.mp4"
                 shutil.copyfile(sample, staging / "preview.mp4")
                 (staging / "preview.mp4").replace(destination / "preview.mp4")
     frames = [

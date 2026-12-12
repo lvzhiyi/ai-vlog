@@ -26,8 +26,8 @@ async function json(path, status = 200, method = 'GET', body) {
   return JSON.parse(text);
 }
 
-async function completedJob(entryPath, operation) {
-  const job = await json(`${entryPath}/${operation}`, 202, 'POST', { backend: 'mock' });
+async function completedJob(entryPath, operation, body = { backend: 'mock' }) {
+  const job = await json(`${entryPath}/${operation}`, 202, 'POST', body);
   const deadline = Date.now() + 120000;
   while (Date.now() < deadline) {
     const current = await json(`jobs/${job.id}`);
@@ -86,6 +86,10 @@ test('Character profile, diary production and concurrent commit', options, async
   assert.equal(draft.day_index, day);
   assert.equal(draft.shots.length, 3);
   assert.equal((await json(charPath)).diary_version, profile.diary_version);
+  const sameDayDraft = await json(`${timeline}/draft`, 201, 'POST', {
+    mode: 'manual', user_input: '午休时整理了书桌。', target_duration_sec: 22,
+  });
+  assert.equal(sameDayDraft.day_index, draft.day_index);
   await json(`${entry}/preview.mp4`, 404);
   draft.shots[0].dialogue_with_tags = '[breath] 今天终于忍住没点奶茶了。';
   await json(entry, 200, 'PUT', { title: '忍住奶茶但收到台灯', shots: draft.shots });
@@ -100,7 +104,12 @@ test('Character profile, diary production and concurrent commit', options, async
   assert.equal(png.status, 200);
   assert.deepEqual(Buffer.from(await png.arrayBuffer()).subarray(0, 8), Buffer.from('89504e470d0a1a0a', 'hex'));
 
-  const render = await completedJob(entry, 'render');
+  const renderRequest = { backend: 'mock', request_id: randomUUID() };
+  const render = await completedJob(entry, 'render', renderRequest);
+  const repeatedRender = await json(`${entry}/render`, 202, 'POST', renderRequest);
+  assert.equal(repeatedRender.id, render.id);
+  assert.equal(repeatedRender.status, 'completed');
+  await json(`${entry}/render`, 409, 'POST', { ...renderRequest, backend: 'ai_studio' });
   const video = render.output_video_url;
   assert.equal((await json(entry)).video_url, video);
   const full = await request(video);
@@ -136,10 +145,11 @@ test('Character profile, diary production and concurrent commit', options, async
   await json(entry, 409, 'PUT', { title: '不能再修改' });
   await json(`${entry}/keyframes`, 409, 'POST', {});
   await json(commit, 409, 'POST', {});
+  await json(`entries/${sameDayDraft.id}/commit`, 409, 'POST', { expected_diary_version: final.diary_version });
   const entries = await json(timeline);
-  assert.equal(entries.length, 1);
-  assert.equal(entries[0].id, draft.id);
-  assert.equal(entries[0].status, 'committed');
+  assert.equal(entries.length, 2);
+  assert.equal(entries.find(row => row.id === draft.id).status, 'committed');
+  assert.equal(entries.find(row => row.id === sameDayDraft.id).status, 'draft');
   for (const missing of [`entries/${id}`, `jobs/${id}`, `characters/${id}`]) {
     const body = await json(missing, 404);
     assert.ok(body.detail);

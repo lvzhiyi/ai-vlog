@@ -1,4 +1,4 @@
-"""FastAPI 后端运行时配置。"""
+"""Python Worker 运行时配置。"""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -18,17 +18,21 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "AI Vlog Backend API"
     api_v1_prefix: str = "/api/v1"
-    database_url: str = f"sqlite:///{(BACKEND_DIR / 'data' / 'aivlog.db').as_posix()}"
 
     director_mode: Literal["mock", "llm"] = "mock"
+    director_language: Literal["zh-CN", "en-US"] = "zh-CN"
     llm_base_url: str = "http://127.0.0.1:1234/v1"
     llm_model: str = "auto"
     llm_api_key: str = "lm-studio"
 
     render_backend: Literal["mock", "ai_studio"] = "mock"
     ai_studio_engine_dir: str = "/Users/lv/work/AI/ai-studio/engine"
+
+    video_provider: Literal["studio", "adapter"] = "studio"
+    video_adapter: str = ""
+    video_model: str = ""
+    shot_cache_dir: Path = BACKEND_DIR / "data" / "shot-cache"
 
     tts_provider: Literal["mock", "volcengine", "fish_audio", "openai_compat", "gemini"] = "mock"
     tts_api_base_url: str = "https://api.fish.audio/v1"
@@ -40,7 +44,6 @@ class Settings(BaseSettings):
     tts_fallback_to_mock: bool = True
 
     prompt_md_path: Path = REPO_ROOT / "prompts" / "daily_vlog_director.md"
-    sample_state_path: Path = REPO_ROOT / "schemas" / "sample_continuity_state.json"
     exports_dir: Path = BACKEND_DIR / "data" / "exports"
     assets_dir: Path = BACKEND_DIR / "data" / "assets"
     weather_sync_enabled: bool = True

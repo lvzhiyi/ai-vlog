@@ -1,6 +1,6 @@
 # AI Vlog 角色养成日记 APP — 最小 MVP 产品需求文档（PRD）
 
-> **文档用途**：本 PRD 专为 **最小可行产品（MVP）研发对齐** 与 **APP UI/UX 设计图生成** 编写，已严格对齐现有客户端（`app/lib/`）主题、信息架构及后端（`backend/app/`）数据模型与接口能力。  
+> **文档用途**：本 PRD 专为 **最小可行产品（MVP）研发对齐** 与 **APP UI/UX 设计图生成** 编写，已严格对齐现有客户端（`app/lib/`）主题、信息架构及后端（`backend/src/`）数据模型与接口能力。
 > **版本状态**：v1.1 MVP（暂定主视觉：**风格 D · Plasma One 质感融合版**，完整 UI 基础与微交互规范见 [ui_foundation.md](file:///Users/lv/Desktop/AI%20Vlog/docs/ui_foundation.md)）  
 > **基准端与画布**：iOS / Android 移动端竖屏，`390 × 844 pt`（`@3x`），成片与封面严格采用 `9:16` 竖屏比例。
 

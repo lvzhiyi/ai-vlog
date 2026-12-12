@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import {
-  IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString,
+  IsArray, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID,
   Max, Min, ValidateIf, ValidateNested, IsPositive,
 } from 'class-validator';
 
@@ -38,6 +38,7 @@ export class UpdateEntryDto {
 
 export class RenderDto {
   @IsOptional() @IsIn(['mock', 'ai_studio']) backend?: string;
+  @IsOptional() @IsUUID('4') request_id?: string;
 }
 
 export class CommitDto {

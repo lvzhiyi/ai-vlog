@@ -9,9 +9,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from app.config import Settings
-from app.services.asset_library import resolve_character_asset_url_to_path, save_character_asset_bytes
-from app.services.mock_frames import _fallback_solid_png_bytes
+from workers.config import Settings
+from workers.services.asset_library import resolve_character_asset_url_to_path, save_character_asset_bytes
+from workers.services.mock_frames import _fallback_solid_png_bytes
 
 EXPRESSION_ORDER: tuple[str, ...] = ("neutral", "happy", "annoyed", "sad")
 
@@ -179,7 +179,7 @@ def render_expression_sheets(
 
     generated_bytes: dict[str, bytes] = {}
     if backend_name == "ai_studio":
-        from app.services.local_studio import render_expression_pack
+        from workers.services.local_studio import render_expression_pack
 
         storyboard = _build_expression_storyboard(
             state, normalized_targets, base_face_path

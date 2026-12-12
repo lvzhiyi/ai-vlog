@@ -1,6 +1,7 @@
 import 'package:ai_vlog_app/data/character/models/character.dart';
 import 'package:ai_vlog_app/data/diary_entry/models/diary_entry.dart';
 import 'package:ai_vlog_app/net/api_client.dart';
+import 'package:uuid/uuid.dart';
 
 abstract interface class DiaryRepository {
   Future<List<DiaryEntry>> listEntries(String characterId);
@@ -37,6 +38,7 @@ class ApiDiaryRepository implements DiaryRepository {
   ApiDiaryRepository({required this.apiClient});
 
   final ApiClient apiClient;
+  final _pendingRequests = <(String, String), String>{};
 
   @override
   Future<List<DiaryEntry>> listEntries(String characterId) async =>
@@ -84,25 +86,37 @@ class ApiDiaryRepository implements DiaryRepository {
   );
 
   @override
-  Future<RenderJob> triggerKeyframes(String entryId) async =>
-      RenderJob.fromJson(
-        await apiClient.request(
-          '/entries/${Uri.encodeComponent(entryId)}/keyframes',
-          method: 'POST',
-          expected: const {200, 202},
-          body: <String, dynamic>{},
-        ),
-      );
+  Future<RenderJob> triggerKeyframes(String entryId) =>
+      _triggerJob(entryId, 'keyframes');
 
   @override
-  Future<RenderJob> triggerRender(String entryId) async => RenderJob.fromJson(
-    await apiClient.request(
-      '/entries/${Uri.encodeComponent(entryId)}/render',
-      method: 'POST',
-      expected: const {200, 202},
-      body: <String, dynamic>{},
-    ),
-  );
+  Future<RenderJob> triggerRender(String entryId) =>
+      _triggerJob(entryId, 'render');
+
+  Future<RenderJob> _triggerJob(String entryId, String operation) async {
+    final key = (entryId, operation);
+    // Keep the same ID when a lost response leaves the enqueue result unknown.
+    final requestId = _pendingRequests.putIfAbsent(key, const Uuid().v4);
+    try {
+      final job = RenderJob.fromJson(
+        await apiClient.request(
+          '/entries/${Uri.encodeComponent(entryId)}/$operation',
+          method: 'POST',
+          expected: const {200, 202},
+          body: {'request_id': requestId},
+        ),
+      );
+      if (_pendingRequests[key] == requestId) _pendingRequests.remove(key);
+      return job;
+    } on ApiException catch (e) {
+      if (e.statusCode >= 400 &&
+          e.statusCode < 500 &&
+          _pendingRequests[key] == requestId) {
+        _pendingRequests.remove(key);
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<RenderJob> getRenderJob(String jobId) async => RenderJob.fromJson(

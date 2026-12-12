@@ -7,8 +7,8 @@ from typing import Any
 
 import httpx
 
-from app.config import Settings
-from app.services.director import extract_json_object
+from workers.config import Settings
+from workers.services.director import extract_json_object
 
 PERSONALITY_AXES_KEYS: tuple[str, ...] = ("extroversion", "warmth", "chill", "humor")
 

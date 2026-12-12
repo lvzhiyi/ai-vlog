@@ -27,16 +27,18 @@ services:
       timeout: 3s
       retries: 20
   api:
-    build:
+    build: &backend-build
       context: .
       dockerfile: backend/Dockerfile
     restart: unless-stopped
-    env_file:
+    env_file: &backend-env
       - path: ./backend/.env
         required: false
-    environment:
+    environment: &backend-settings
+      RENDER_MODE: api
       PORT: 8000
       DIRECTOR_MODE: ${DIRECTOR_MODE:-mock}
+      DIRECTOR_LANGUAGE: ${DIRECTOR_LANGUAGE:-zh-CN}
       RENDER_BACKEND: ${RENDER_BACKEND:-mock}
       TTS_PROVIDER: ${TTS_PROVIDER:-mock}
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:1234/v1}
@@ -50,14 +52,15 @@ services:
       EXPORTS_DIR: /app/backend/data/exports
       LEGACY_SQLITE_PATH: /legacy/aivlog.db
       AI_STUDIO_ENGINE_DIR: /studio
-    volumes:
+    volumes: &backend-volumes
       - ${AIVLOG_DATA_DIR:-./backend/data}:/legacy:ro
       - ${AIVLOG_DATA_DIR:-./backend/data}/assets:/app/backend/data/assets
       - ${AIVLOG_DATA_DIR:-./backend/data}/exports:/app/backend/data/exports
+      - ${AIVLOG_DATA_DIR:-./backend/data}/shot-cache:/app/backend/data/shot-cache
       - ${STUDIO_ENGINE_DIR:-./backend/data/studio}:/studio:ro
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
-    depends_on:
+    depends_on: &backend-deps
       mysql: { condition: service_healthy }
       redis: { condition: service_healthy }
     healthcheck:
@@ -65,6 +68,18 @@ services:
       interval: 10s
       timeout: 4s
       retries: 12
+  worker:
+    build: *backend-build
+    env_file: *backend-env
+    environment:
+      <<: *backend-settings
+      RENDER_MODE: worker
+      RENDER_CONCURRENCY: ${RENDER_CONCURRENCY:-1}
+    command: ["node", "dist/render-worker.js"]
+    volumes: *backend-volumes
+    depends_on: *backend-deps
+    restart: unless-stopped
+    stop_grace_period: 16m
 volumes:
   mysql-data:
   redis-data:

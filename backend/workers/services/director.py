@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from app.config import Settings
+from workers.config import Settings
 
 _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*\})\s*```", re.DOTALL)
 _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
@@ -71,6 +71,12 @@ class DirectorService:
             loop for loop in state["episodic_memory"].get("open_loops", []) if loop.get("status") == "active"
         ]
         due = next((loop for loop in active_loops if loop.get("due_day_hint") == day), None)
+        if self.settings.director_language == "en-US":
+            if due:
+                return f"Check in on this unfinished story: {due['title']}."
+            if state.get("pets"):
+                return f"Film a quiet moment at home and include {state['pets'][0]['name']}."
+            return f"For Day {day}, film one small moment from an ordinary day."
         if due:
             return f"今天{env['weather']} {env['temperature_c']}℃，顺便看看之前惦记的「{due['title']}」怎么样了。"
         if state.get("pets"):
@@ -99,6 +105,16 @@ class DirectorService:
             f"- 期望时长档位：{target_duration_sec} 秒\n\n"
             "请严格按照 Output Schema 只输出合法 JSON 对象，不要包含额外解释。"
         )
+        if self.settings.director_language == "en-US":
+            system_prompt += (
+                "\n\nUS English release requirements. These override language and duration examples above. "
+                "Write all titles, summaries, spoken lines, subtitles, and new memory descriptions "
+                "in natural US English. Preserve proper names and existing identifiers. Keep JSON keys, "
+                "enum values, and delivery tags such as [breath] unchanged. Subtitle text must omit "
+                "delivery tags. Keep the total shot duration between 15 and 30 seconds and leave "
+                "enough time for the spoken lines and natural pauses. Use the supplied continuity "
+                "as story context and preserve established character details."
+            )
         base = self.settings.llm_base_url.rstrip("/")
         headers = {"Authorization": f"Bearer {self.settings.llm_api_key}"}
 

@@ -16,6 +16,7 @@ export class HealthController {
     return {
       status: 'ok', app_name: process.env.APP_NAME || 'AI Vlog Backend API',
       director_mode: process.env.DIRECTOR_MODE || 'mock',
+      director_language: process.env.DIRECTOR_LANGUAGE || 'zh-CN',
       render_backend: process.env.RENDER_BACKEND || 'mock',
       tts_provider: process.env.TTS_PROVIDER || 'mock',
     };

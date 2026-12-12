@@ -7,8 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from app.schemas import CharacterCreateRequest
-from app.services.asset_library import resolve_character_asset_url_to_path
+from workers.schemas import CharacterCreateRequest
+from workers.services.asset_library import resolve_character_asset_url_to_path
 
 _TAG_PATTERN = re.compile(r"\[(breath|pause_short|chuckle|self_correct)\]\s*")
 _STAGE_DIR_ZH_RE = re.compile(r"（\s*(?:画外音|旁白|voiceover|vo)[^）]*）\s*", re.IGNORECASE)
@@ -181,6 +181,8 @@ def export_to_ai_studio_storyboard(
     director_output: dict[str, Any],
     default_voice: str = "Vivian",
     assets_dir: Path | None = None,
+    *,
+    language: str = "zh",
 ) -> dict[str, Any]:
     """将 POV 分镜导出为兼容 ai-studio `studio/storyboard.py` 的渲染清单。"""
     char_id = _normalize_char_id(state["character_id"])
@@ -249,6 +251,8 @@ def export_to_ai_studio_storyboard(
             "duration": float(shot.get("duration_sec") or 5.0),
             "motion": _build_pov_motion(char_id, shot),
         }
+        if language == "en" and shot.get("subtitle_text"):
+            shot_obj["subtitle_text"] = shot["subtitle_text"]
         if is_selfie and expr_key in expression_refs:
             shot_obj["expression_ref"] = expression_refs[expr_key]
         if ref_audio_path is not None:
@@ -266,6 +270,7 @@ def export_to_ai_studio_storyboard(
             "voice": default_voice,
             "voice_provider": voice_provider,
             "voice_params": voice_params,
+            **({"language": "en"} if language == "en" else {}),
         },
         "characters": {char_id: char_entry},
         "shots": shots_out,

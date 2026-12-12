@@ -6,8 +6,6 @@
 !backend/tsconfig.json
 !backend/src/
 !backend/src/**
-!backend/app/
-!backend/app/**
 !backend/workers/
 !backend/workers/**
 !schemas/
@@ -16,6 +14,3 @@
 !prompts/**
 **/__pycache__
 **/*.pyc
-
-backend/app/services/render_router.py
-backend/app/services/expressions.py

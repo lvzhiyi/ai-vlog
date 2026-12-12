@@ -12,7 +12,22 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     await this.client.connect();
   }
 
-  onModuleDestroy() { this.client.disconnect(); }
+  private subscriber?: Redis;
+  private readonly channel = 'aivlog:render:' + (process.env.MYSQL_DATABASE || 'aivlog');
+
+  notifyRender() { return this.client.publish(this.channel, 'ready'); }
+
+  async subscribeRender(wake: () => void) {
+    this.subscriber = this.client.duplicate();
+    this.subscriber.on('error', error => Logger.warn(error.message, 'RenderRedis'));
+    this.subscriber.on('message', wake);
+    await this.subscriber.subscribe(this.channel);
+  }
+
+  onModuleDestroy() {
+    this.subscriber?.disconnect();
+    this.client.disconnect();
+  }
   ping() { return this.client.ping(); }
   get(key: string) { return this.client.get(key); }
   async set(key: string, value: string, ttlSeconds: number) {

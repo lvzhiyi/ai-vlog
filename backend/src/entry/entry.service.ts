@@ -1,13 +1,15 @@
+import { RedisService } from '../core/redis.service';
+import { RenderQueue } from './render-queue';
 import {
   ConflictException, Injectable, Logger, NotFoundException,
-  OnApplicationBootstrap, OnApplicationShutdown, UnprocessableEntityException,
+  OnApplicationBootstrap, OnModuleDestroy, UnprocessableEntityException,
 } from '@nestjs/common';
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { CharacterEntity, DiaryEntryEntity, RenderJobEntity } from '../database/entities';
 import { PythonWorkerService } from '../core/python-worker.service';
-import { DraftDto, UpdateEntryDto } from './entry.dto';
+import { DraftDto, RenderDto, UpdateEntryDto } from './entry.dto';
 
 type RenderKind = 'render' | 'keyframes';
 type JsonObject = Record<string, any>;
@@ -28,28 +30,30 @@ function entryResponse(row: DiaryEntryEntity) {
 }
 
 function jobResponse(job: RenderJobEntity) {
-  const { job_type: _kind, ...response } = job;
+  const { job_type: _kind, request_id: _requestId, ...response } = job;
   return response;
 }
 
 @Injectable()
-export class EntryService implements OnApplicationBootstrap, OnApplicationShutdown {
+export class EntryService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(EntryService.name);
-  private timer?: NodeJS.Timeout;
-  private processing = false;
-  private closing = false;
+  private readonly queue: RenderQueue;
 
-  constructor(private readonly db: DataSource, private readonly worker: PythonWorkerService) {}
-
-  onApplicationBootstrap() {
-    this.timer = setInterval(() => void this.drain(), 3000);
-    this.timer.unref();
-    void this.drain();
+  constructor(private readonly db: DataSource, private readonly worker: PythonWorkerService,
+              private readonly redis: RedisService) {
+    this.queue = new RenderQueue(db, (manager, job) => this.execute(manager, job));
   }
 
-  onApplicationShutdown() {
-    this.closing = true;
-    clearInterval(this.timer);
+  async onApplicationBootstrap() {
+    const mode = process.env.RENDER_MODE || 'embedded';
+    if (mode === 'api') return;
+    if (!['embedded', 'worker'].includes(mode)) throw new Error('Invalid RENDER_MODE');
+    await this.redis.subscribeRender(() => this.queue.wake());
+    this.queue.start(Number(process.env.RENDER_CONCURRENCY || 1));
+  }
+
+  async onModuleDestroy() {
+    await this.queue.stop();
   }
 
   private async entry(id: string, manager = this.db.manager, lock = false) {
@@ -104,6 +108,9 @@ export class EntryService implements OnApplicationBootstrap, OnApplicationShutdo
       if (entry.committed_at || entry.status === 'committed') {
         throw new ConflictException('已提交写入记忆的日记不可再修改');
       }
+      if (await this.activeJob(manager, id)) {
+        throw new ConflictException('生成任务正在使用当前分镜，请等任务结束后再修改');
+      }
       if (dto.title != null) entry.title = dto.title;
       if (dto.selected_outfit_ids != null) entry.selected_outfit_ids_json = dto.selected_outfit_ids;
       if (dto.shots != null) entry.shots_json = dto.shots.map(shot => ({ ...shot }));
@@ -124,6 +131,9 @@ export class EntryService implements OnApplicationBootstrap, OnApplicationShutdo
       if (expected != null && expected !== character.diary_version) {
         throw new ConflictException(`角色日记版本已更新（当前 v${character.diary_version}，请求 v${expected}），请刷新后复核再提交`);
       }
+      if (Number(character.continuity_state_json.current_day_index) !== entry.day_index) {
+        throw new ConflictException('该草稿的日记天数已变化，请为当前天数重新生成草稿');
+      }
       character.continuity_state_json = await this.worker.run<JsonObject>('entry.commit', {
         state: character.continuity_state_json,
         director: {
@@ -139,24 +149,43 @@ export class EntryService implements OnApplicationBootstrap, OnApplicationShutdo
     });
   }
 
-  async enqueue(id: string, kind: RenderKind, backend?: string) {
+  async enqueue(id: string, kind: RenderKind, dto?: RenderDto) {
     const job = await this.db.transaction(async manager => {
       const entry = await this.entry(id, manager, true);
+      const requestId = dto?.request_id?.toLowerCase() ?? null;
+      if (requestId) {
+        const previous = await manager.findOneBy(RenderJobEntity, { entry_id: id, job_type: kind, request_id: requestId });
+        if (previous) {
+          if (dto?.backend && previous.backend !== dto.backend) {
+            throw new ConflictException('该生成请求已使用另一种渲染方式');
+          }
+          return previous;
+        }
+      }
       const committed = entry.status === 'committed' || !!entry.committed_at;
       if (kind === 'keyframes' && committed) {
         throw new ConflictException('已提交写入记忆的日记不可重绘首帧');
+      }
+      const renderBackend = dto?.backend || process.env.RENDER_BACKEND || 'mock';
+      const active = await this.activeJob(manager, id);
+      if (active) {
+        if (!requestId && active.job_type === kind && active.backend === renderBackend) return active;
+        throw new ConflictException('该日记已有生成任务，请等当前任务结束');
       }
       if (kind === 'render' && !committed) {
         entry.status = 'rendering';
         await manager.save(entry);
       }
       return manager.save(manager.create(RenderJobEntity, {
-        entry_id: id, job_type: kind, backend: backend || process.env.RENDER_BACKEND || 'mock',
+        entry_id: id, job_type: kind, request_id: requestId, backend: renderBackend,
         status: 'queued', progress: 5, stage_message: kind === 'keyframes' ? '已加入首帧预览队列…' : '已加入渲染队列…',
         output_video_url: null, error_message: null,
       }));
     });
-    setImmediate(() => void this.drain());
+    if (job.status === 'queued') {
+      this.queue.wake();
+      void this.redis.notifyRender().catch(() => this.logger.warn('渲染通知失败，等待队列轮询'));
+    }
     return jobResponse(job);
   }
 
@@ -166,43 +195,11 @@ export class EntryService implements OnApplicationBootstrap, OnApplicationShutdo
     return jobResponse(job);
   }
 
-  private nextJob(manager: EntityManager) {
+  private activeJob(manager: EntityManager, entryId: string) {
     return manager.findOne(RenderJobEntity, {
-      where: { status: In(['queued', 'running']) }, order: { created_at: 'ASC', id: 'ASC' },
+      where: { entry_id: entryId, status: In(['queued', 'running']) },
+      order: { created_at: 'ASC', id: 'ASC' },
     });
-  }
-
-  private async drain() {
-    if (this.processing || this.closing) return;
-    this.processing = true;
-    try {
-      if (!await this.nextJob(this.db.manager)) return;
-      // The connection-scoped lock also releases after a server crash, so a
-      // restarted worker can safely pick up the oldest interrupted render.
-      const runner = this.db.createQueryRunner();
-      let locked = false;
-      try {
-        await runner.connect();
-        const [result] = await runner.query("SELECT GET_LOCK(SHA2(CONCAT(DATABASE(), ':render'), 256), 0) AS acquired");
-        locked = Number(result.acquired) === 1;
-        if (!locked) return;
-        while (!this.closing) {
-          const job = await this.nextJob(runner.manager);
-          if (!job) break;
-          await this.execute(runner.manager, job);
-        }
-      } finally {
-        try {
-          if (locked) await runner.query("SELECT RELEASE_LOCK(SHA2(CONCAT(DATABASE(), ':render'), 256))");
-        } finally {
-          await runner.release();
-        }
-      }
-    } catch (err) {
-      if (!this.closing) this.logger.error(err);
-    } finally {
-      this.processing = false;
-    }
   }
 
   private async execute(manager: EntityManager, job: RenderJobEntity) {

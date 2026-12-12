@@ -90,7 +90,10 @@ class DailyCreateController extends Cubit<DailyCreateState> {
     final draft = currentDraft;
     if (draft == null || draft.status == 'committed') return;
     await _run<void>(DailyCreateAction.keyframes, (session) async {
-      var job = await repository.triggerKeyframes(draft.id);
+      final previous = keyframeJob;
+      var job = previous != null && !previous.isDone
+          ? await repository.getRenderJob(previous.id)
+          : await repository.triggerKeyframes(draft.id);
       if (session != _session) return;
       emit(state.copyWith(keyframeJob: job));
 

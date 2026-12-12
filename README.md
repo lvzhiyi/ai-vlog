@@ -17,6 +17,8 @@
 
 ## 快速启动与测试
 
+VLop 美国区首发的真实生成验收见 [英文成片验收流程](docs/vlop_release_rehearsal.md)。
+
 ### 1. NestJS 后端
 
 在仓库根目录运行。首次部署生成独立的数据库密码，后续启动复用同一文件。
@@ -29,6 +31,21 @@ curl -fsS http://127.0.0.1:8000/health
 
 Flutter 继续访问 `/api/v1`。MySQL 8.4 保存角色、日记与任务，Redis 缓存音色目录。NestJS 在启动时执行版本化迁移。首次启动遇到空库时，从只读挂载的 `backend/data/aivlog.db` 导入旧数据；没有旧库时加载样例角色。切换前先停止旧服务写入，备份 SQLite、`backend/data/assets` 和 `backend/data/exports`。媒体文件继续从这两个宿主机目录提供。MySQL 和 Redis 分别使用命名卷。
 
+### 渲染 Worker
+
+Compose 默认启动独立的 api 和 worker。API 只提交、查询首帧与视频任务。Worker 不监听 HTTP。两者共享 MySQL、Redis、素材、导出和镜头缓存目录。首次升级请先停旧版 API，避免旧版全局锁和新版日记锁同时运行。
+
+MySQL 持久化任务，Redis 发布唤醒通知。Worker 每 3 秒补查一次。每个执行槽在同一 MySQL 连接上持有对应日记的锁。连接断开后，其他 Worker 能接管 running 任务。执行语义是至少一次，外部付费服务仍需按请求 ID 去重。停止 Worker 时会等待正在执行的任务，强制终止可能丢失本批未保存的进度。
+
+单 GPU 建议保留一个 Worker、一个执行槽。可在 backend/.deploy.env 设置 RENDER_CONCURRENCY（每进程 1 至 6，默认 1），或使用下列命令扩容到两个进程。总并发是进程数乘以每进程执行槽数，仍需考虑首帧占用的 GPU 和供应商限额。
+
+```bash
+docker compose --env-file backend/.deploy.env up -d --scale worker=2 worker
+docker compose --env-file backend/.deploy.env logs -f worker
+```
+
+宿主机运行时默认 embedded 模式兼容单进程启动。要独立运行，在 backend 目录用两个终端分别执行 `RENDER_MODE=api npm run start` 和 `npm run worker`。两端使用相同数据库、Redis、API 前缀和媒体路径。仅启动 api 时任务会排队，API 健康检查不代表 Worker 在线。多主机部署须先共享媒体目录。
+
 **目录**
 
 | 位置 | 职责 |
@@ -36,16 +53,18 @@ Flutter 继续访问 `/api/v1`。MySQL 8.4 保存角色、日记与任务，Redi
 | `backend/src/character`、`entry`、`asset`、`voice` | 按业务域组织 Nest 模块、控制器、服务、DTO 和实体 |
 | `backend/src/config`、`database` | MySQL 连接、版本迁移、样例数据与 SQLite 导入 |
 | `backend/src/core` | 健康检查、Redis 客户端与 Python 进程通信 |
-| `backend/workers`、`backend/app/services` | 编剧、连续性计算、语音与渲染。NestJS 管理 HTTP、持久化和任务恢复 |
+| `backend/workers` | 编剧、连续性计算、语音与渲染。NestJS 管理 HTTP、持久化和任务恢复 |
 
 **生成模式与本地开发**
 
 Compose 默认使用 mock 编剧、渲染和 TTS。需要真实服务时，在 `backend/.deploy.env` 设置 `DIRECTOR_MODE`、`RENDER_BACKEND`、`TTS_PROVIDER` 及 `LLM_BASE_URL`。供应商密钥从 `backend/.env` 读取。可设置 `STUDIO_ENGINE_DIR` 将素材库只读挂载到容器的 `/studio`。运行真实 Studio 还需要兼容当前系统的引擎虚拟环境，以及该引擎可访问的本地 ComfyUI。
 
+视频阶段默认使用 Studio 配置的本地模型。当前 LTX-MLX 配置需要 Apple Silicon。Linux GPU 部署和第三方接入见[视频生成与重试](docs/video_providers.md)。
+
 要复用 macOS 上已安装的 Studio，在宿主机运行 NestJS，MySQL 和 Redis 仍由容器提供。以下命令使用 Node.js 24.15+、uv、Python 3.12 和 ffmpeg。
 
 ```bash
-docker compose --env-file backend/.deploy.env stop api
+docker compose --env-file backend/.deploy.env stop api worker
 docker compose --env-file backend/.deploy.env -f compose.yaml -f compose.host.yaml up -d --wait mysql redis
 cd backend
 test -f .env || cp .env.example .env

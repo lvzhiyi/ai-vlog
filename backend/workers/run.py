@@ -7,7 +7,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from fastapi import HTTPException
+from workers.errors import WorkerError
 from pydantic import ValidationError
 
 
@@ -22,7 +22,7 @@ def main():
         response = {"result": result}
     except ValidationError as exc:
         response = {"status": 422, "detail": exc.errors(include_url=False, include_input=False, include_context=False)}
-    except HTTPException as exc:
+    except WorkerError as exc:
         response = {"status": exc.status_code, "detail": exc.detail}
     except ValueError as exc:
         response = {"status": 400, "detail": str(exc)}

@@ -30,13 +30,13 @@ export class EntryController {
   @Post('entries/:id/keyframes')
   @HttpCode(202)
   keyframes(@Param('id') id: string, @Body() dto: RenderDto) {
-    return this.entries.enqueue(id, 'keyframes', dto?.backend);
+    return this.entries.enqueue(id, 'keyframes', dto);
   }
 
   @Post('entries/:id/render')
   @HttpCode(202)
   render(@Param('id') id: string, @Body() dto: RenderDto) {
-    return this.entries.enqueue(id, 'render', dto?.backend);
+    return this.entries.enqueue(id, 'render', dto);
   }
 
   @Post('entries/:id/commit')

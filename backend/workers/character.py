@@ -6,23 +6,23 @@ import sys
 import re
 from pathlib import Path
 
-from fastapi import HTTPException
+from workers.errors import WorkerError
 from pydantic import ValidationError
 
-from app.config import get_settings
-from app.schemas import (
+from workers.config import get_settings
+from workers.schemas import (
     AssetRefBindRequest, CharacterCreateRequest, CharacterProfilePatchRequest,
     ContinuityPatchRequest, ExpressionGenerateRequest, OutfitRefBindRequest,
     PersonaSuggestRequest, WardrobeCreateRequest,
 )
-from app.services.asset_library import (
+from workers.services.asset_library import (
     MIME_BY_EXT, OUTFIT_SEASON_MAP, copy_library_asset_to_character,
     resolve_library_file, save_character_asset_bytes, save_character_audio_bytes,
 )
-from app.services.continuity import build_initial_continuity_state
-from app.services.persona import list_archetypes, normalize_personality_axes, suggest_persona
-from app.services.tts_service import normalize_voice_params
-from app.services.weather import fetch_city_weather, season_for_month
+from workers.services.continuity import build_initial_continuity_state
+from workers.services.persona import list_archetypes, normalize_personality_axes, suggest_persona
+from workers.services.tts_service import normalize_voice_params
+from workers.services.weather import fetch_city_weather, season_for_month
 
 
 def _copy_ref(settings, char_id, prefix, ref_id, library):
@@ -37,7 +37,7 @@ def _asset_path(settings, char_id, filename):
         path = (base / filename).resolve()
         if path.is_relative_to(base) and path.is_file():
             return {"path": str(path), "mime": MIME_BY_EXT.get(path.suffix.lower(), "application/octet-stream")}
-    raise HTTPException(404, "资产文件不存在")
+    raise WorkerError(404, "资产文件不存在")
 
 
 def handle(operation, payload):
@@ -93,7 +93,7 @@ def handle(operation, payload):
                 ref_id = OutfitRefBindRequest.model_validate(body).outfit_ref_id
                 return _copy_ref(settings, char_id, prefix, ref_id, "_outfits")
             except ValidationError as exc:
-                raise HTTPException(400, str(exc)) from exc
+                raise WorkerError(400, str(exc)) from exc
         raw = base64.b64decode(payload["base64"])
         save = save_character_audio_bytes if prefix == "voice_ref" else save_character_asset_bytes
         return save(settings.assets_dir, char_id, prefix, raw, payload["mime"])[1]
@@ -105,10 +105,10 @@ def handle(operation, payload):
         try:
             weather, temperature = fetch_city_weather(payload["city"], settings.weather_timeout_sec)
         except Exception as exc:
-            raise HTTPException(502, str(exc)) from exc
+            raise WorkerError(502, str(exc)) from exc
         return dict(weather=weather, temperature_c=temperature, season=season_for_month(dt.date.today().month))
     if operation == "expression_request":
-        from app.services.expression_media import EXPRESSION_ORDER
+        from workers.services.expression_media import EXPRESSION_ORDER
         request = ExpressionGenerateRequest.model_validate({} if body is None else body)
         return dict(emotions=request.emotions or list(EXPRESSION_ORDER), backend=request.backend or settings.render_backend)
     if operation == "render_expressions":
@@ -117,7 +117,7 @@ def handle(operation, payload):
 
 
 def _render_expressions(settings, char_id, payload):
-    from app.services.expression_media import render_expression_sheets
+    from workers.services.expression_media import render_expression_sheets
 
     def progress(percent, message):
         event = json.dumps({"progress": percent, "message": message}, ensure_ascii=False)

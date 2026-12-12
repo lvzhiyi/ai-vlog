@@ -3,11 +3,11 @@ import re
 from pathlib import Path
 from typing import Any
 
-from fastapi import HTTPException
+from workers.errors import WorkerError
 
-from app.config import get_settings
-from app.schemas import VoiceCatalogResponse, VoicePreviewRequest
-from app.services.asset_library import (
+from workers.config import get_settings
+from workers.schemas import VoiceCatalogResponse, VoicePreviewRequest
+from workers.services.asset_library import (
     CHAR_REF_CATEGORIES,
     MIME_BY_EXT,
     OUTFIT_CATEGORIES,
@@ -15,7 +15,7 @@ from app.services.asset_library import (
     list_library,
     resolve_library_file,
 )
-from app.services.tts_service import TTSService, list_voice_catalog
+from workers.services.tts_service import TTSService, list_voice_catalog
 
 
 def handle(operation: str, payload: dict[str, Any]) -> Any:
@@ -44,7 +44,7 @@ def handle(operation: str, payload: dict[str, Any]) -> Any:
                 path = resolve_library_file(root, payload["id"])
                 mime = MIME_BY_EXT[path.suffix.lower()]
         except ValueError as exc:
-            raise HTTPException(404, str(exc)) from exc
+            raise WorkerError(404, str(exc)) from exc
         return {"path": str(path.resolve()), "mime": mime}
 
     if operation == "voice_catalog":
@@ -60,14 +60,14 @@ def handle(operation: str, payload: dict[str, Any]) -> Any:
                 ref_audio_uri=payload.get("ref_audio_uri"),
             )
         except Exception as exc:
-            raise HTTPException(502, str(exc)) from exc
+            raise WorkerError(502, str(exc)) from exc
     if operation == "voice_file":
         filename = payload["filename"]
         if ".." in filename or not re.fullmatch(r"[A-Za-z0-9._-]{1,120}\.wav", filename):
-            raise HTTPException(404, "试听音频不存在")
+            raise WorkerError(404, "试听音频不存在")
         base = (settings.assets_dir / "voice_previews").resolve()
         target = (base / filename).resolve()
         if not target.is_relative_to(base) or not target.is_file():
-            raise HTTPException(404, "试听音频不存在")
+            raise WorkerError(404, "试听音频不存在")
         return str(target)
     raise ValueError(f"Unknown media operation: {operation}")

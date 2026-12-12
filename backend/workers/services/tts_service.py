@@ -16,8 +16,8 @@ from typing import Any
 
 import httpx
 
-from app.config import Settings
-from app.services.asset_library import resolve_character_asset_url_to_path
+from workers.config import Settings
+from workers.services.asset_library import resolve_character_asset_url_to_path
 
 DEFAULT_VOICE_PARAMS: dict[str, Any] = {
     "speed": 1.0,

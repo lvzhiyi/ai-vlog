@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.deploy.env dist/main.js",
+    "worker": "node --env-file-if-exists=.env --env-file-if-exists=.deploy.env dist/render-worker.js",
     "db:import": "node --env-file-if-exists=.env dist/database/import-sqlite.js",
     "test": "node --test test/*.test.mjs"
   },

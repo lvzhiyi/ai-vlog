@@ -1,18 +1,9 @@
 """Pydantic v2 请求与响应 Schema 定义。"""
 from __future__ import annotations
 
-import datetime as dt
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-
-
-class HealthResponse(BaseModel):
-    status: str
-    app_name: str
-    director_mode: str
-    render_backend: str
-    tts_provider: str = "mock"
 
 
 class CharacterCreateRequest(BaseModel):
@@ -43,34 +34,6 @@ class CharacterCreateRequest(BaseModel):
     sync_weather: bool = False
 
 
-class CharacterSummaryResponse(BaseModel):
-    id: str
-    name: str
-    city: str
-    avatar_url: str | None
-    voice_id: str
-    diary_version: int
-    current_day_index: int
-    current_date: str
-    weather: str
-    temperature_c: int
-    pet_count: int
-    wardrobe_count: int
-    active_loop_count: int
-
-
-class CharacterDetailResponse(BaseModel):
-    id: str
-    name: str
-    city: str
-    avatar_url: str | None
-    voice_id: str
-    diary_version: int
-    continuity_state: dict[str, Any]
-    created_at: dt.datetime
-    updated_at: dt.datetime
-
-
 class ContinuityPatchRequest(BaseModel):
     weather: str | None = None
     temperature_c: int | None = None
@@ -97,95 +60,6 @@ class OutfitRefBindRequest(BaseModel):
     outfit_ref_id: str = Field(..., min_length=1)
 
 
-class VlogShot(BaseModel):
-    shot_index: int = Field(..., ge=1)
-    shot_type: Literal["selfie_talking", "pov_broll"]
-    duration_sec: float = Field(..., gt=0, le=30)
-    camera_rig: str = "handheld_front_cam"
-    scene_anchor_id: str = "scene_desk_01"
-    ref_asset_ids: list[str] = Field(default_factory=list)
-    visual_generation_prompt: str
-    dialogue_with_tags: str
-    tts_emotion: str = "warm"
-    ambient_sfx: str = "room_tone_quiet_rain"
-    subtitle_text: str = ""
-    keyframe_url: str | None = None
-
-
-class DraftCreateRequest(BaseModel):
-    mode: Literal["auto", "manual"] = "manual"
-    user_input: str = ""
-    selected_item_ids: list[str] = Field(default_factory=list)
-    target_duration_sec: int = Field(default=22, ge=10, le=60)
-    weather_override: str | None = None
-    temperature_override: int | None = None
-
-
-class DiaryEntryUpdateRequest(BaseModel):
-    title: str | None = None
-    selected_outfit_ids: list[str] | None = None
-    shots: list[VlogShot] | None = None
-
-
-class DiaryEntryResponse(BaseModel):
-    id: str
-    character_id: str
-    day_index: int
-    entry_date: str
-    title: str
-    user_input: str
-    status: str
-    shots: list[dict[str, Any]]
-    proposed_diff: dict[str, Any]
-    continuity_snapshot: dict[str, Any]
-    selected_outfit_ids: list[str]
-    storyboard_path: str | None
-    video_url: str | None
-    committed_at: dt.datetime | None
-    created_at: dt.datetime
-    updated_at: dt.datetime
-
-
-class RenderTriggerRequest(BaseModel):
-    backend: Literal["mock", "ai_studio"] | None = None
-
-
-class RenderJobResponse(BaseModel):
-    id: str
-    entry_id: str
-    backend: str
-    status: str
-    progress: int
-    stage_message: str
-    output_video_url: str | None
-    error_message: str | None
-    created_at: dt.datetime
-    updated_at: dt.datetime
-
-
-class CommitEntryRequest(BaseModel):
-    expected_diary_version: int | None = None
-
-
-class CommitEntryResponse(BaseModel):
-    entry: DiaryEntryResponse
-    character: CharacterDetailResponse
-
-
-class PersonaArchetypeResponse(BaseModel):
-    id: str
-    name: str
-    tagline: str
-    default_axes: dict[str, int]
-    personality_traits: list[str]
-    catchphrases: list[str]
-    tone_style: str
-    worldview_tags: list[str]
-    recommended_voice_ids: list[str]
-    default_emotion: str
-    audition_template: str
-
-
 class PersonaSuggestRequest(BaseModel):
     name: str = "林小夏"
     age_display: str = "24岁"
@@ -195,19 +69,6 @@ class PersonaSuggestRequest(BaseModel):
     persona_archetype: str | None = "relaxed_sarcastic"
     personality_axes: dict[str, int] | None = None
     inspiration: str = ""
-
-
-class PersonaSuggestResponse(BaseModel):
-    persona_archetype: str
-    personality_axes: dict[str, int]
-    bio: str
-    personality_traits: list[str]
-    catchphrases: list[str]
-    tone_style: str
-    worldview_tags: list[str]
-    appearance_prompt_tag: str
-    recommended_voice_id: str
-    audition_line: str
 
 
 class CharacterProfilePatchRequest(BaseModel):
@@ -234,21 +95,6 @@ class CharacterProfilePatchRequest(BaseModel):
 class ExpressionGenerateRequest(BaseModel):
     emotions: list[Literal["neutral", "happy", "annoyed", "sad"]] | None = None
     backend: Literal["mock", "ai_studio"] | None = None
-
-
-class CharacterAssetJobResponse(BaseModel):
-    id: str
-    character_id: str
-    job_type: str
-    target_keys: list[str]
-    backend: str
-    status: str
-    progress: int
-    stage_message: str
-    result: dict[str, Any]
-    error_message: str | None
-    created_at: dt.datetime
-    updated_at: dt.datetime
 
 
 class VoiceCatalogItemResponse(BaseModel):
@@ -278,13 +124,3 @@ class VoicePreviewRequest(BaseModel):
     params: dict[str, Any] | None = None
     character_id: str | None = None
     provider: Literal["mock", "volcengine", "fish_audio", "openai_compat", "gemini"] | None = None
-
-
-class VoicePreviewResponse(BaseModel):
-    audio_url: str
-    duration_sec: float
-    provider_used: str
-    fallback_used: bool
-    voice_id: str
-    emotion: str
-    params: dict[str, Any]

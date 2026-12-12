@@ -16,9 +16,6 @@ RUN pip install --no-cache-dir -r requirements-worker.txt
 COPY --from=build /app/backend/node_modules ./node_modules
 COPY --from=build /app/backend/dist ./dist
 COPY backend/workers ./workers
-COPY backend/app/__init__.py backend/app/config.py backend/app/schemas.py ./app/
-COPY backend/app/services ./app/services
-COPY backend/app/assets ./app/assets
 COPY schemas /app/schemas
 COPY prompts /app/prompts
 EXPOSE 8000

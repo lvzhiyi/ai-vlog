@@ -15,6 +15,9 @@ export class RenderJobEntity extends RecordEntity {
   @Column({ type: 'varchar', length: 16, nullable: true })
   job_type!: 'render' | 'keyframes' | null;
 
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  request_id!: string | null;
+
   @Column({ type: 'int' })
   progress!: number;
 
